@@ -1,0 +1,2702 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>جرد المطبعة</title>
+<!--
+  ============================================================================
+  جرد المطبعة — النسخة المتصلة بـ Supabase
+  ----------------------------------------------------------------------------
+  ملف واحد بس. بيتحط على أي استضافة ثابتة (GitHub Pages مثلًا) وبيشتغل https.
+  البيانات بتتحفظ في مشروع Supabase بتاعك، والدخول بإيميل وكلمة سر.
+  مفيش أي مفتاح مكتوب جوه الملف: العنوان والمفتاح العام بتدخلهم مرة واحدة
+  من شاشة الإعدادات، وبيتحفظوا في المتصفح ده بس.
+
+  قبل أول استخدام: شغّل ملف supabase-setup.sql في SQL Editor على مشروعك.
+
+  تقسيم الكود:
+    1) CSS            : الشكل
+    2) HTML           : الشاشات
+    3) DATA LAYER     : Supabase + الحسابات + تشفير النسخ الاحتياطي
+    4) UI LAYER       : رسم الشاشات من البيانات
+    5) FORMS/EVENTS   : الدخول، الحركة الجديدة، التعديل، الإعدادات
+  ============================================================================
+-->
+<style>
+:root{
+  --bg:#f2f5f7; --card:#ffffff; --ink:#10222c; --muted:#5d7484;
+  --line:#dde5eb; --brand:#0f5f6e; --brand-dark:#0b3d47; --brand-soft:#e6f2f4;
+  --accent:#e0a13c; --good:#1d7a45; --good-soft:#e4f4ea;
+  --bad:#b3261e; --bad-soft:#fbe7e5; --warn:#a86400; --warn-soft:#fdf1dd;
+  --radius:14px; --shadow:0 1px 2px rgba(16,34,44,.06),0 8px 24px rgba(16,34,44,.06);
+}
+*{box-sizing:border-box}
+[hidden]{display:none !important}
+html,body{margin:0;padding:0}
+body{
+  background:var(--bg); color:var(--ink);
+  font-family:"Segoe UI",Tahoma,"Noto Kufi Arabic","Dubai",Arial,sans-serif;
+  font-size:15px; line-height:1.6;
+}
+a{color:var(--brand); text-decoration:none}
+h1,h2,h3,h4{margin:0; line-height:1.3}
+button{font-family:inherit; font-size:14px; cursor:pointer}
+input,select,textarea{font-family:inherit; font-size:15px}
+.num{font-variant-numeric:tabular-nums; font-feature-settings:"tnum"}
+
+/* ---------- الشريط العلوي ---------- */
+.topbar{background:linear-gradient(180deg,var(--brand-dark),var(--brand)); color:#fff; padding:14px 0 0}
+.wrap{max-width:1180px; margin:0 auto; padding:0 18px}
+.brand{display:flex; align-items:center; gap:12px}
+.brand .mark{
+  width:42px; height:42px; border-radius:12px; background:rgba(255,255,255,.14);
+  display:grid; place-items:center; font-size:22px; flex:none
+}
+.brand h1{font-size:20px; font-weight:700}
+.brand p{margin:2px 0 0; font-size:12.5px; color:#cfe3e7}
+nav.tabs{display:flex; gap:4px; margin-top:14px; overflow-x:auto; scrollbar-width:none}
+nav.tabs::-webkit-scrollbar{display:none}
+nav.tabs a{
+  color:#d7e8eb; padding:9px 14px; border-radius:10px 10px 0 0; font-size:14px;
+  white-space:nowrap; font-weight:600; border-bottom:3px solid transparent
+}
+nav.tabs a:hover{background:rgba(255,255,255,.08); color:#fff}
+nav.tabs a.on{background:var(--bg); color:var(--brand-dark); border-bottom-color:var(--accent)}
+
+/* ---------- عناصر عامة ---------- */
+main{padding:22px 0 60px}
+.card{background:var(--card); border:1px solid var(--line); border-radius:var(--radius); box-shadow:var(--shadow); padding:18px; margin-bottom:18px}
+.card h2{font-size:17px; margin-bottom:4px}
+.card .sub{color:var(--muted); font-size:13px; margin:0 0 14px}
+.row{display:flex; gap:14px; flex-wrap:wrap}
+.grid{display:grid; gap:14px}
+.g4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.g2{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media (max-width:900px){.g4{grid-template-columns:repeat(2,minmax(0,1fr))}.g2{grid-template-columns:1fr}}
+@media (max-width:560px){.g4{grid-template-columns:1fr}}
+
+.stat{background:var(--card); border:1px solid var(--line); border-radius:var(--radius); padding:16px; box-shadow:var(--shadow)}
+.stat .k{color:var(--muted); font-size:13px; font-weight:600}
+.stat .v{font-size:25px; font-weight:700; margin-top:4px; letter-spacing:-.3px; white-space:nowrap}
+.stat .h{font-size:12px; color:var(--muted); margin-top:2px}
+.stat.brand{background:var(--brand-soft); border-color:#c9e2e6}
+.stat.brand .v{color:var(--brand-dark)}
+
+label.f{display:block; font-size:13px; font-weight:600; color:#334a57; margin-bottom:5px}
+.inp{
+  width:100%; padding:10px 12px; border:1px solid #c9d6de; border-radius:10px; background:#fff; color:var(--ink);
+  outline:none; transition:border-color .15s, box-shadow .15s
+}
+.inp:focus{border-color:var(--brand); box-shadow:0 0 0 3px rgba(15,95,110,.12)}
+.field{margin-bottom:12px}
+.hint{font-size:12px; color:var(--muted); margin-top:4px}
+.btn{
+  display:inline-flex; align-items:center; gap:7px; justify-content:center;
+  padding:10px 16px; border-radius:10px; border:1px solid transparent; background:var(--brand); color:#fff;
+  font-weight:600; transition:filter .15s
+}
+.btn:hover{filter:brightness(1.07)}
+.btn.sec{background:#fff; color:var(--brand-dark); border-color:#c9d6de}
+.btn.ghost{background:transparent; color:var(--brand); border-color:transparent}
+.btn.danger{background:var(--bad)}
+.btn.sm{padding:6px 11px; font-size:13px; border-radius:8px}
+.btn:disabled{opacity:.5; cursor:not-allowed}
+
+.pill{display:inline-block; padding:2px 9px; border-radius:999px; font-size:12px; font-weight:700}
+.pill.in{background:var(--good-soft); color:var(--good)}
+.pill.out{background:var(--bad-soft); color:var(--bad)}
+.pill.warn{background:var(--warn-soft); color:var(--warn)}
+.pill.mute{background:#eef2f5; color:var(--muted)}
+.pill.brand{background:var(--brand-soft); color:var(--brand-dark)}
+
+table{width:100%; border-collapse:collapse}
+.tbl-wrap{overflow-x:auto; border-radius:12px; border:1px solid var(--line)}
+table.t{font-size:14px; min-width:520px}
+table.t th{
+  background:#f7f9fb; text-align:right; font-size:12.5px; color:#48606f; font-weight:700;
+  padding:10px 12px; border-bottom:1px solid var(--line); white-space:nowrap
+}
+table.t td{padding:10px 12px; border-bottom:1px solid #eef2f5; vertical-align:middle}
+table.t tr:last-child td{border-bottom:0}
+table.t tbody tr:hover{background:#fafcfd}
+table.t td.n{text-align:left; font-variant-numeric:tabular-nums; white-space:nowrap}
+.tname{font-weight:600}
+.tools{display:flex; gap:8px; align-items:center; flex-wrap:wrap}
+.spacer{flex:1}
+.empty{color:var(--muted); font-size:14px; padding:18px; text-align:center}
+
+.toast{
+  position:fixed; inset-inline-start:50%; transform:translateX(50%) translateY(20px); bottom:24px;
+  background:#0d2a33; color:#fff; padding:12px 18px; border-radius:12px; font-size:14px;
+  box-shadow:0 10px 30px rgba(0,0,0,.25); opacity:0; pointer-events:none; transition:.25s; z-index:60
+}
+.toast.show{opacity:1; transform:translateX(50%) translateY(0)}
+.banner{background:var(--warn-soft); border:1px solid #f0d7a6; color:#6b4700; padding:10px 14px; border-radius:10px; font-size:13.5px; margin-bottom:14px}
+.banner.bad{background:var(--bad-soft); border-color:#f2c3bd; color:#7d1a14}
+
+.crumb{font-size:13px; color:var(--muted); margin-bottom:8px}
+.headline{display:flex; align-items:flex-start; gap:14px; flex-wrap:wrap; margin-bottom:6px}
+.headline h2{font-size:22px}
+.mono{font-family:ui-monospace,Consolas,monospace; font-size:12.5px}
+.kv{display:flex; gap:8px; flex-wrap:wrap; margin-top:6px}
+.kv span{background:#f4f7f9; border:1px solid var(--line); border-radius:999px; padding:3px 10px; font-size:12.5px; color:#3d5563}
+.search{position:relative}
+.search .inp{padding-inline-start:38px}
+.search::before{content:"🔍"; font-size:14px; position:absolute; inset-inline-start:13px; top:50%; transform:translateY(-50%); color:#8ba0ad; font-size:19px}
+.split{display:grid; grid-template-columns:1fr 1fr; gap:18px}
+@media (max-width:900px){.split{grid-template-columns:1fr}}
+.small{font-size:12.5px; color:var(--muted)}
+.total-line{display:flex; justify-content:space-between; gap:12px; padding:10px 12px; background:#f7f9fb; border:1px solid var(--line); border-radius:10px; margin-top:12px; font-weight:600}
+details.help{border:1px solid var(--line); border-radius:12px; padding:12px 14px; background:#fbfcfd; margin-bottom:10px}
+details.help summary{cursor:pointer; font-weight:700; font-size:14px}
+details.help p{margin:8px 0 0; font-size:13.5px; color:#3d5563}
+
+/* ---------- الطباعة ---------- */
+@media print{
+  body{background:#fff}
+  .topbar,nav.tabs,.no-print,.toast{display:none !important}
+  .wrap{max-width:none; padding:0}
+  main{padding:0}
+  .card{box-shadow:none; border:0; padding:0; margin:0}
+  table.t th{background:#eee !important; -webkit-print-color-adjust:exact; print-color-adjust:exact}
+  .print-only{display:block !important}
+  a{color:#000; text-decoration:none}
+}
+.print-only{display:none}
+</style>
+
+<style>
+/* ---------- شاشة القفل ---------- */
+.lockwrap{position:fixed; inset:0; z-index:80; display:grid; place-items:center; padding:22px;
+  background:radial-gradient(1200px 600px at 70% -10%, #16505c 0%, #0b2a33 55%, #071b21 100%); color:#eaf3f5}
+.lockcard{width:100%; max-width:440px; background:#fff; color:var(--ink); border-radius:18px; padding:26px; box-shadow:0 24px 60px rgba(0,0,0,.45)}
+.lockcard h2{font-size:21px; margin-bottom:6px}
+.lockcard p{font-size:13.5px; color:var(--muted); margin:0 0 16px}
+.lockcard .mark{width:46px;height:46px;border-radius:13px;background:var(--brand-soft);display:grid;place-items:center;font-size:23px;margin-bottom:12px}
+.warnbox{background:var(--warn-soft); border:1px solid #efd39b; color:#6b4700; border-radius:12px; padding:12px 14px; font-size:13px; line-height:1.7; margin:4px 0 16px}
+.warnbox strong{color:#5a3c00}
+.err{color:var(--bad); font-size:13px; font-weight:600; min-height:18px; margin-top:6px}
+.lockfoot{margin-top:14px; font-size:12px; color:var(--muted); text-align:center}
+</style>
+
+<style>
+/* ---------- إضافات النسخة 2 ---------- */
+.code{font-family:ui-monospace,Consolas,monospace; font-size:12px; background:#eef3f6; border:1px solid #d9e3ea;
+  color:#3d5563; border-radius:6px; padding:1px 6px; white-space:nowrap; direction:ltr; display:inline-block}
+.lines{display:flex; flex-direction:column; gap:8px}
+.line-row{display:flex; gap:10px; align-items:flex-end; background:#fbfcfd; border:1px solid var(--line);
+  border-radius:10px; padding:9px 10px; flex-wrap:wrap}
+.line-row .field{margin:0}
+.line-total{background:#f2f6f8; border:1px solid #dde5eb; border-radius:10px; padding:9px 12px; font-weight:700;
+  font-variant-numeric:tabular-nums; min-width:110px; text-align:center}
+.bagline{font-size:13px; color:#334a57; font-variant-numeric:tabular-nums}
+.bagline .x{color:#8ba0ad; padding:0 2px}
+.cellsub{font-size:12px; color:var(--muted); margin-top:1px}
+.modal{position:fixed; inset:0; z-index:70; background:rgba(8,26,33,.5); display:grid; place-items:center; padding:18px}
+.modal-card{background:#fff; border-radius:16px; width:100%; max-width:660px; max-height:92vh; overflow:auto;
+  box-shadow:0 24px 60px rgba(0,0,0,.4); padding:18px}
+.modal-head{display:flex; align-items:center; gap:10px; margin-bottom:8px}
+.modal-head h2{font-size:18px}
+.modal-foot{display:flex; gap:10px; align-items:center; margin-top:16px; flex-wrap:wrap}
+.iconbtn{background:transparent; border:0; font-size:18px; color:var(--muted); padding:4px 9px; border-radius:8px; cursor:pointer}
+.iconbtn:hover{background:#eef2f5}
+.modal-sub{color:var(--muted); font-size:12.5px; margin:0 0 12px}
+@media print{
+  .modal{display:none !important}
+  table.t{min-width:0 !important; font-size:11.5px}
+  table.t th, table.t td{padding:6px 7px}
+  .stat{box-shadow:none; border:1px solid #cfd8de}
+  .print-only{display:block !important}
+  .card{margin-bottom:10px}
+  .crumb{display:none !important}
+}
+</style>
+<style>
+/* ---------- إضافات النسخة المتصلة بـ Supabase ---------- */
+.brand{flex-wrap:wrap}
+.acct{display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-inline-start:auto; padding:0 0 2px}
+.acct .who{font-size:12.5px; color:#eaf4f6; font-weight:600; direction:ltr}
+.acct .sync{font-size:12px; color:#ffd89a; font-weight:700}
+.acct button{
+  background:rgba(255,255,255,.12); border:1px solid rgba(255,255,255,.22); color:#fff;
+  border-radius:9px; padding:7px 12px; font-size:12.5px; font-weight:600
+}
+.acct button:hover{background:rgba(255,255,255,.22)}
+.ltr{direction:ltr; text-align:left}
+.radline{display:flex; align-items:flex-start; gap:8px; font-size:13.5px; margin:6px 0; cursor:pointer; font-weight:400; color:var(--ink)}
+.radline input{margin-top:4px; flex:none}
+.kv2{display:flex; flex-wrap:wrap; gap:10px 26px; margin-top:6px}
+.kv2 > div{display:flex; flex-direction:column; gap:2px}
+.kv2 .k{font-size:12px; color:var(--muted); font-weight:600}
+.kv2 .v{font-size:14px; font-weight:700}
+.lockcard p{font-size:13.5px; color:var(--muted); margin:6px 0 14px; line-height:1.7}
+.lockcard .mono{font-family:ui-monospace,Consolas,monospace; font-size:12.5px; direction:ltr; display:inline-block}
+@media print{.acct{display:none !important}}
+</style>
+</head>
+<body>
+
+<div id="lockScreen" class="lockwrap" hidden>
+  <div class="lockcard">
+    <div class="mark">🗂️</div>
+
+    <!-- ============ إعدادات الاتصال بمشروع Supabase ============ -->
+    <div id="cfgPanel" hidden>
+      <h2>اربط البرنامج بمشروعك</h2>
+      <p>محتاج حاجتين من مشروعك على Supabase: العنوان (Project URL) والمفتاح العام. بتلاقيهم في المشروع تحت <span class="mono">Project Settings</span>.</p>
+      <div class="field">
+        <label class="f" for="cfgUrl">Project URL</label>
+        <input class="inp ltr" id="cfgUrl" type="url" placeholder="https://xxxxxxxx.supabase.co" autocomplete="off" spellcheck="false">
+      </div>
+      <div class="field">
+        <label class="f" for="cfgKey">المفتاح العام (Publishable أو anon)</label>
+        <input class="inp ltr" id="cfgKey" type="password" placeholder="sb_publishable_...  أو  eyJhbGciOiJIUzI1NiIs..." autocomplete="off" spellcheck="false">
+        <div class="hint">
+          <strong>لوحة Supabase الجديدة:</strong> <span class="mono">Project Settings ← API Keys</span> ← انسخ <strong>Publishable key</strong> (بيبدأ بـ <span class="mono">sb_publishable_</span>).<br>
+          <strong>اللوحة القديمة:</strong> <span class="mono">Project Settings ← API</span> ← انسخ <strong>anon public</strong> (بيبدأ بـ <span class="mono">eyJ</span>).<br>
+          متنسخش <span class="mono">Secret key</span> ولا <span class="mono">service_role</span>: دول سريين وبيدّوا صلاحية كاملة، والبرنامج بيرفضهم.
+        </div>
+      </div>
+      <button class="btn" id="btnCfgSave" style="width:100%">حفظ ومتابعة</button>
+      <div class="err" id="cfgErr"></div>
+      <div class="lockfoot">
+        الاتنين بيتحفظوا في المتصفح ده بس، وبيتبعتوا لمشروعك انت بس.
+        <br><a href="#" id="btnCfgCancel" hidden>رجوع</a>
+      </div>
+    </div>
+
+    <!-- ============ تسجيل الدخول / حساب جديد ============ -->
+    <div id="authPanel" hidden>
+      <div id="signInBox">
+        <h2>تسجيل الدخول</h2>
+        <p>ادخل بالإيميل وكلمة السر بتوع حسابك على البرنامج.</p>
+        <div class="field">
+          <label class="f" for="authEmail">الإيميل</label>
+          <input class="inp ltr" id="authEmail" type="email" autocomplete="username" placeholder="you@example.com" spellcheck="false">
+        </div>
+        <div class="field">
+          <label class="f" for="authPass">كلمة السر</label>
+          <input class="inp" id="authPass" type="password" autocomplete="current-password" placeholder="••••••••">
+        </div>
+        <button class="btn" id="btnSignIn" style="width:100%">دخول</button>
+        <div class="err" id="authErr"></div>
+        <div class="lockfoot">
+          أول مرة تستخدم البرنامج؟ <a href="#" id="linkToSignUp">اعمل حساب جديد</a>
+          <br><a href="#" id="linkToCfg">إعدادات الاتصال</a>
+        </div>
+      </div>
+
+      <div id="signUpBox" hidden>
+        <h2>حساب جديد</h2>
+        <p>ده أول استخدام ليك. اعمل حساب بالإيميل وكلمة سر، والبيانات بتبقى بتاعتك انت لوحدك.</p>
+        <div class="field">
+          <label class="f" for="suEmail">الإيميل</label>
+          <input class="inp ltr" id="suEmail" type="email" autocomplete="username" placeholder="you@example.com" spellcheck="false">
+        </div>
+        <div class="field">
+          <label class="f" for="suPass">كلمة السر (6 حروف أو أكتر)</label>
+          <input class="inp" id="suPass" type="password" autocomplete="new-password" placeholder="••••••••">
+        </div>
+        <div class="field">
+          <label class="f" for="suPass2">تأكيد كلمة السر</label>
+          <input class="inp" id="suPass2" type="password" autocomplete="new-password" placeholder="••••••••">
+        </div>
+        <button class="btn" id="btnSignUp" style="width:100%">اعمل الحساب</button>
+        <div class="err" id="authErr2"></div>
+        <div class="lockfoot">
+          عندك حساب بالفعل؟ <a href="#" id="linkToSignIn">سجّل دخول</a>
+        </div>
+      </div>
+    </div>
+
+    <div id="busyPanel" hidden>
+      <h2>لحظة...</h2>
+      <p id="busyMsg">بنحمّل بياناتك من السيرفر.</p>
+    </div>
+  </div>
+</div>
+
+<div id="appRoot" hidden>
+<header class="topbar no-print">
+  <div class="wrap">
+    <div class="brand">
+      <div class="mark">🗂️</div>
+      <div>
+        <h1>جرد المطبعة</h1>
+        <p>العملاء والأصناف والحركات، بأكواد وملاحظات وتعديل — البيانات على حسابك</p>
+      </div>
+      <div class="acct no-print">
+        <span class="who" id="acctEmail"></span>
+        <span class="sync" id="syncState"></span>
+        <button type="button" id="btnAcctSettings">الإعدادات</button>
+        <button type="button" id="btnSignOut">خروج</button>
+      </div>
+    </div>
+    <nav class="tabs">
+      <a href="#/home" data-tab="home">الرئيسية</a>
+      <a href="#/new" data-tab="new">حركة جديدة</a>
+      <a href="#/clients" data-tab="clients">العملاء</a>
+      <a href="#/items" data-tab="items">الأصناف</a>
+      <a href="#/backup" data-tab="backup">النسخ الاحتياطي</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+<div class="wrap">
+
+  <div class="banner" id="storageWarn" hidden></div>
+
+  <!-- ======================= الرئيسية ======================= -->
+  <section class="view" id="view-home">
+    <div class="grid g4" id="homeStats" style="margin-bottom:18px"></div>
+    <div id="homeEmpty"></div>
+
+    <div class="card">
+      <div class="headline">
+        <div>
+          <h2>المتبقي عند العملاء</h2>
+          <p class="sub" style="margin:4px 0 0">الرصيد = كل اللي اتضاف ناقص كل اللي اتسحب. محسوب من الحركات، مش مكتوب بإيدك.</p>
+        </div>
+        <div class="spacer"></div>
+        <div class="search no-print" style="min-width:240px">
+          <input id="homeSearch" class="inp" type="search" placeholder="اكتب اسم أو كود عميل أو صنف...">
+        </div>
+      </div>
+      <div class="tbl-wrap">
+        <table class="t">
+          <thead><tr><th>الكود</th><th>العميل</th><th>المتبقي</th><th>أصناف عليها رصيد</th><th>آخر حركة</th><th></th></tr></thead>
+          <tbody id="homeClients"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="split">
+      <div class="card">
+        <h2>المتبقي لكل صنف</h2>
+        <p class="sub">إجمالي اللي لسه عند العملاء من كل صنف</p>
+        <div class="tbl-wrap">
+          <table class="t">
+            <thead><tr><th>الكود</th><th>الصنف</th><th>نوع الورق</th><th>مضاف</th><th>مسحوب</th><th>المتبقي</th></tr></thead>
+            <tbody id="homeItems"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="card">
+        <h2>أصناف بقالها مدة متحركتش</h2>
+        <p class="sub" id="staleSub">عندها رصيد ولسه متحركتش من فترة</p>
+        <div class="tbl-wrap">
+          <table class="t">
+            <thead><tr><th>العميل</th><th>الصنف</th><th>المتبقي</th><th>آخر حركة</th><th>بقالها</th></tr></thead>
+            <tbody id="staleList"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>آخر الحركات</h2>
+      <p class="sub">كل حركة بتفاصيل الأكياس. تقدر تعدّل أي حركة من هنا على طول.</p>
+      <div class="tbl-wrap">
+        <table class="t">
+          <thead><tr><th>التاريخ</th><th>العميل</th><th>الصنف</th><th>نوع</th><th>التفاصيل</th><th>الإجمالي</th><th class="no-print"></th></tr></thead>
+          <tbody id="recentBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ======================= حركة جديدة ======================= -->
+  <section class="view" id="view-new" hidden>
+    <div class="card" style="max-width:820px">
+      <h2>تسجيل حركة</h2>
+      <p class="sub">اختار العميل والصنف، وحدد إضافة أو سحب. الحركة بتتسجل بالأكياس: عدد أكياس × كمية الكيس، وتقدر تضيف أكتر من سطر لو الكميات مختلفة.</p>
+      <form id="moveForm" autocomplete="off">
+        <div class="row">
+          <div class="field" style="flex:1 1 280px">
+            <label class="f" for="mvClient">العميل (بالكود أو الاسم)</label>
+            <input class="inp" id="mvClient" list="clientsList" placeholder="CL-001 — أو اكتب اسم العميل" required>
+            <datalist id="clientsList"></datalist>
+            <div class="hint" id="mvClientHint">لو الاسم جديد، هيتضاف عميل جديد بكود لوحده أول ما تحفظ.</div>
+          </div>
+          <div class="field" style="flex:1 1 280px">
+            <label class="f" for="mvItem">الصنف (بالكود أو الاسم)</label>
+            <input class="inp" id="mvItem" list="itemsList" placeholder="IT-001 — أو اكتب اسم الصنف" required>
+            <datalist id="itemsList"></datalist>
+            <div class="hint" id="mvItemHint">نفس الاسم بنوع ورق مختلف = صنف تاني بكود تاني.</div>
+          </div>
+        </div>
+
+        <div id="newItemBox" class="card" style="display:none; background:#fbfcfd; box-shadow:none; margin:0 0 12px">
+          <div class="row">
+            <div class="field" style="flex:1 1 180px">
+              <label class="f" for="mvItemType">النوع (اختياري)</label>
+              <input class="inp" id="mvItemType" placeholder="مثال: منيو / فلاير">
+            </div>
+            <div class="field" style="flex:0 1 130px">
+              <label class="f" for="mvItemSize">المقاس (اختياري)</label>
+              <input class="inp" id="mvItemSize" placeholder="24">
+            </div>
+            <div class="field" style="flex:1 1 160px">
+              <label class="f" for="mvItemPaper">نوع الورق (اختياري)</label>
+              <input class="inp" id="mvItemPaper" list="paperList" placeholder="كرافت أبيض / كرافت بني">
+            </div>
+            <div class="field" style="flex:0 1 130px">
+              <label class="f" for="mvItemUnit">الوحدة</label>
+              <input class="inp" id="mvItemUnit" list="unitList" value="قطعة">
+            </div>
+            <div class="field" style="flex:0 1 130px">
+              <label class="f" for="mvItemBag">كمية الكيس الافتراضية</label>
+              <input class="inp num" id="mvItemBag" type="number" min="0" step="any" placeholder="1000">
+            </div>
+          </div>
+        </div>
+
+        <div class="row">
+          <div class="field" style="flex:1 1 200px">
+            <label class="f">نوع الحركة</label>
+            <div class="row" style="gap:8px">
+              <label class="pill in" style="padding:9px 14px; cursor:pointer; display:flex; align-items:center; gap:6px">
+                <input type="radio" name="mvKind" value="add" checked> إضافة
+              </label>
+              <label class="pill out" style="padding:9px 14px; cursor:pointer; display:flex; align-items:center; gap:6px">
+                <input type="radio" name="mvKind" value="out"> سحب
+              </label>
+            </div>
+          </div>
+          <div class="field" style="flex:1 1 240px">
+            <label class="f" for="mvWhen">التاريخ والوقت</label>
+            <input class="inp" id="mvWhen" type="datetime-local" required>
+            <div class="hint">افتراضيًا الوقت الحالي بالدقيقة. غيّره لو بتسجل حاجة قديمة.</div>
+          </div>
+        </div>
+
+        <div class="field">
+          <label class="f">الأكياس والكمية</label>
+          <div id="linesBox" class="lines" data-total="#mvTotal" data-unit="قطعة"></div>
+          <div class="row" style="margin-top:8px; align-items:center">
+            <button type="button" class="btn sec sm" id="btnAddLine">+ سطر أكياس تاني</button>
+            <span class="hint" style="margin:0">لو الكمية مش بأكياس: سيب عدد الأكياس 1 واكتب الكمية في خانة كمية الكيس.</span>
+          </div>
+        </div>
+
+        <div class="total-line"><span>إجمالي الحركة</span><span id="mvTotal" class="num">0</span></div>
+
+        <div class="field" style="margin-top:12px">
+          <label class="f" for="mvNote">ملاحظة (اختياري)</label>
+          <input class="inp" id="mvNote" placeholder="مثال: تسليم مع الطلب رقم 293">
+        </div>
+
+        <div class="row" style="align-items:center">
+          <button class="btn" type="submit">حفظ الحركة</button>
+          <button class="btn sec" type="button" id="mvReset">تفريغ الخانات</button>
+          <div class="spacer"></div>
+          <div class="small" id="mvPreview"></div>
+        </div>
+      </form>
+    </div>
+  </section>
+
+  <!-- ======================= العملاء ======================= -->
+  <section class="view" id="view-clients" hidden>
+    <div class="card">
+      <div class="headline">
+        <div>
+          <h2>العملاء</h2>
+          <p class="sub" style="margin:4px 0 0">كل عميل بكوده ورصيده الحالي. دوس على العميل تشوف كشف حسابه، أو "تعديل" تغيّر الاسم أو التليفون أو الملاحظة.</p>
+        </div>
+        <div class="spacer"></div>
+        <div class="search" style="min-width:240px">
+          <input id="clientsSearch" class="inp" type="search" placeholder="دور بالاسم أو الكود...">
+        </div>
+      </div>
+      <form id="clientForm" class="row" style="margin-bottom:14px; align-items:flex-end" autocomplete="off">
+        <div class="field" style="flex:1 1 220px; margin:0">
+          <label class="f" for="newClientName">إضافة عميل جديد</label>
+          <input class="inp" id="newClientName" placeholder="اسم العميل">
+        </div>
+        <div class="field" style="flex:0 1 160px; margin:0">
+          <label class="f" for="newClientPhone">تليفون (اختياري)</label>
+          <input class="inp" id="newClientPhone" placeholder="01xxxxxxxxx" inputmode="tel">
+        </div>
+        <div class="field" style="flex:1 1 200px; margin:0">
+          <label class="f" for="newClientNote">ملاحظات (اختياري)</label>
+          <input class="inp" id="newClientNote" placeholder="أي حاجة تحب تفتكرها">
+        </div>
+        <button class="btn" type="submit">إضافة العميل</button>
+      </form>
+      <p class="small" style="margin:0 0 10px">الكود بيتولد لوحده (CL-001، CL-002...) وتقدر تغيّره من "تعديل" بشرط ميتكررش.</p>
+      <div class="tbl-wrap">
+        <table class="t">
+          <thead><tr><th>الكود</th><th>العميل</th><th>إجمالي المضاف</th><th>إجمالي المسحوب</th><th>المتبقي</th><th>آخر حركة</th><th></th></tr></thead>
+          <tbody id="clientsBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ======================= كشف عميل ======================= -->
+  <section class="view" id="view-client" hidden>
+    <div id="clientBody"></div>
+  </section>
+
+  <!-- ======================= الأصناف ======================= -->
+  <section class="view" id="view-items" hidden>
+    <div class="card">
+      <div class="headline">
+        <div>
+          <h2>الأصناف</h2>
+          <p class="sub" style="margin:4px 0 0">كل صنف بكوده. الاسم ونوع الورق صفات، فأي صنفين ليهم كودين مختلفين بيفضلوا أرصدة منفصلة حتى لو الاسم واحد.</p>
+        </div>
+        <div class="spacer"></div>
+        <div class="search" style="min-width:240px">
+          <input id="itemsSearch" class="inp" type="search" placeholder="دور بالكود أو الاسم أو نوع الورق...">
+        </div>
+      </div>
+      <form id="itemForm" class="row" style="margin-bottom:14px; align-items:flex-end" autocomplete="off">
+        <div class="field" style="flex:2 1 240px; margin:0">
+          <label class="f" for="newItemName">إضافة صنف جديد</label>
+          <input class="inp" id="newItemName" placeholder="اسم الصنف، مثال: منيو مقاس A5">
+        </div>
+        <div class="field" style="flex:1 1 170px; margin:0">
+          <label class="f" for="newItemPaper">نوع الورق</label>
+          <input class="inp" id="newItemPaper" list="paperList" placeholder="كرافت أبيض / كرافت بني">
+        </div>
+        <div class="field" style="flex:0 1 130px; margin:0">
+          <label class="f" for="newItemType">النوع</label>
+          <input class="inp" id="newItemType" placeholder="مثال: كوشيه">
+        </div>
+        <div class="field" style="flex:0 1 100px; margin:0">
+          <label class="f" for="newItemSize">المقاس</label>
+          <input class="inp" id="newItemSize" placeholder="24">
+        </div>
+        <div class="field" style="flex:0 1 110px; margin:0">
+          <label class="f" for="newItemUnit">الوحدة</label>
+          <input class="inp" id="newItemUnit" list="unitList" value="قطعة">
+        </div>
+        <div class="field" style="flex:0 1 120px; margin:0">
+          <label class="f" for="newItemBag">كمية الكيس</label>
+          <input class="inp num" id="newItemBag" type="number" min="0" step="any" placeholder="1000">
+        </div>
+        <button class="btn" type="submit">إضافة الصنف</button>
+      </form>
+      <datalist id="paperList">
+        <option value="كرافت أبيض"></option><option value="كرافت بني"></option>
+        <option value="أبيض"></option><option value="كرافت"></option>
+        <option value="سادة"></option><option value="مطبوع"></option>
+      </datalist>
+      <datalist id="unitList">
+        <option value="قطعة"></option><option value="كيس"></option>
+        <option value="كجم"></option><option value="رول"></option><option value="كرتونة"></option>
+      </datalist>
+      <div class="tbl-wrap">
+        <table class="t">
+          <thead><tr><th>الكود</th><th>الصنف</th><th>نوع الورق</th><th>النوع / المقاس</th><th>الوحدة</th><th>كمية الكيس</th><th>مضاف</th><th>مسحوب</th><th>المتبقي</th><th>عملاء</th><th></th></tr></thead>
+          <tbody id="itemsBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ======================= النسخ الاحتياطي ======================= -->
+  <section class="view" id="view-backup" hidden>
+    <div class="split">
+      <div class="card">
+        <h2>نسخة احتياطية</h2>
+        <p class="sub">بتنزّل كل البيانات في ملف واحد على جهازك، مشفّر بكلمة سر بتكتبها هنا. خليها عادة كل فترة، وقبل أي استيراد.</p>
+        <div class="field">
+          <label class="f" for="bkPw">كلمة سر النسخة</label>
+          <input class="inp" id="bkPw" type="password" autocomplete="new-password" placeholder="6 حروف أو أكتر">
+          <div class="hint">الملف بيتشفّر بكلمة السر دي. من غيرها مش هيفتح، فاكتبها في مكان آمن.</div>
+        </div>
+        <div class="row">
+          <button class="btn" id="btnExport">تنزيل نسخة احتياطية</button>
+          <button class="btn sec" id="btnExportCsv">تنزيل كل الحركات Excel/CSV</button>
+        </div>
+        <p class="small" id="lastBackupLine" style="margin-top:12px"></p>
+      </div>
+
+      <div class="card">
+        <h2>استيراد نسخة إلى Supabase</h2>
+        <p class="sub">بتقرا ملف النسخة الاحتياطية (المشفّر) وبتكتب اللي جواه في حسابك على السيرفر. دي الطريقة اللي بتنقل بيها بياناتك القديمة مرة واحدة.</p>
+        <input class="inp" type="file" id="importFile" accept=".json,application/json">
+        <div class="field" style="margin-top:10px; margin-bottom:0">
+          <label class="f" for="importPw">كلمة سر النسخة</label>
+          <input class="inp" id="importPw" type="password" autocomplete="off" placeholder="كلمة السر بتاعة النسخة">
+          <div class="hint">لو النسخة دي من البرنامج القديم، اكتب كلمة السر بتاعته.</div>
+        </div>
+        <div class="field" style="margin-top:12px">
+          <label class="f">الطريقة</label>
+          <label class="radline"><input type="radio" name="impMode" value="replace" checked> <span>استبدال: امسح اللي على السيرفر وحط اللي في الملف</span></label>
+          <label class="radline"><input type="radio" name="impMode" value="merge"> <span>دمج: ضيف اللي مش موجود بس</span></label>
+        </div>
+        <div class="warnbox" id="impWarn" hidden></div>
+        <p class="small" style="margin:0">الاستيراد بيمشي في خطوة واحدة على السيرفر: يا إما يتحوّل كله، يا إما مفيش حاجة بتتغير.</p>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>إعدادات</h2>
+      <div class="row" style="align-items:flex-end">
+        <div class="field" style="flex:0 1 240px; margin:0">
+          <label class="f" for="staleDays">يعتبر الصنف متحركش لو عدّى عليه (أيام)</label>
+          <input class="inp num" id="staleDays" type="number" min="1" max="3650" step="1">
+        </div>
+        <div class="field" style="flex:0 1 220px; margin:0">
+          <label class="f" for="idleMinutes">يخرج لوحده بعد (دقايق من غير استخدام)</label>
+          <select class="inp" id="idleMinutes">
+            <option value="1">دقيقة</option>
+            <option value="5">5 دقايق</option>
+            <option value="10">10 دقايق</option>
+            <option value="30">نص ساعة</option>
+            <option value="60">ساعة</option>
+            <option value="0">ميخرجش لوحده</option>
+          </select>
+        </div>
+        <button class="btn sec" id="btnSaveSettings">حفظ</button>
+        <div class="spacer"></div>
+        <div class="small" id="dataStats"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>الحساب والاتصال</h2>
+      <div class="kv2">
+        <div><span class="k">الإيميل</span><span class="v ltr" id="acctEmail2">—</span></div>
+        <div><span class="k">المشروع</span><span class="v ltr" id="acctProject">—</span></div>
+        <div><span class="k">المفتاح</span><span class="v">anon — محفوظ في المتصفح ده بس</span></div>
+      </div>
+      <div class="row" style="margin-top:14px">
+        <button class="btn sec" id="btnChangeCfg">تغيير عنوان المشروع أو المفتاح</button>
+        <button class="btn sec" id="btnSignOut2">خروج من الحساب</button>
+        <div class="spacer"></div>
+        <button class="btn danger sm" id="btnReset">مسح كل بياناتي من السيرفر</button>
+      </div>
+      <p class="small" style="margin-top:10px">لو غيّرت المشروع أو المفتاح، هتعمل دخول تاني. البيانات القديمة بتفضل في المشروع القديم زي ما هي.</p>
+    </div>
+
+    <div class="card">
+      <h2>كلمة السر</h2>
+      <p class="sub">دي كلمة سر الحساب اللي بتدخل بيها البرنامج.</p>
+      <div class="row" style="align-items:flex-end">
+        <div class="field" style="flex:1 1 220px; margin:0">
+          <label class="f" for="pwNew">كلمة السر الجديدة</label>
+          <input class="inp" id="pwNew" type="password" autocomplete="new-password" placeholder="6 حروف أو أكتر">
+        </div>
+        <div class="field" style="flex:1 1 220px; margin:0">
+          <label class="f" for="pwNew2">تأكيدها</label>
+          <input class="inp" id="pwNew2" type="password" autocomplete="new-password">
+        </div>
+        <button class="btn sec" id="btnChangePw">تغيير كلمة السر</button>
+      </div>
+      <p class="small" id="pwMsg" style="margin-top:10px"></p>
+    </div>
+
+    <div class="card">
+      <h2>مهم تعرفه عن البيانات</h2>
+      <p style="margin:6px 0 10px">
+        البيانات بقت محفوظة في مشروع Supabase بتاعك، مش في المتصفح. يعني تفتح البرنامج من أي جهاز أو من الموبايل،
+        وتلاقي نفس الأرقام، لأنها كلها من نفس المكان.
+      </p>
+      <p style="margin:0" class="small">
+        البرنامج نفسه ملف واحد على النت (GitHub Pages مثلًا)، وأي حد يعرف اللينك يقدر يفتح الصفحة، لكن اللي جوه الصفحة
+        ما يقدرش يقرا ولا يكتب غير صفوفه هو، لأن قاعدة البيانات مأمّنة بـ Row Level Security. اللي بيحدد ده هو حسابك:
+        الإيميل وكلمة السر.
+      </p>
+      <p style="margin:10px 0 0" class="small">
+        النسخة الاحتياطية (الملف المشفّر) هي شبكة الأمان بتاعتك لو النت قطع أو حصلت مشكلة في المشروع. خد واحدة كل فترة.
+        ملفات CSV اللي بتنزّلها بنفسك مش مشفرة.
+      </p>
+    </div>
+
+    <div class="card">
+      <h2>طريقة الاستخدام</h2>
+      <details class="help" open>
+        <summary>إزاي أسجل حركة بالأكياس؟</summary>
+        <p>تبويب "حركة جديدة" ← العميل ← الصنف ← نوع الحركة ← في "الأكياس والكمية" اكتب عدد الأكياس وكمية الكيس، والإجمالي بيتحسب لوحده.
+        لو الكميات مختلفة في نفس الحركة، دوس "+ سطر أكياس تاني" (مثال: 20 كيس × 1000 + 3 أكياس × 700 = 22,100).</p>
+      </details>
+      <details class="help">
+        <summary>غلطت في حاجة، أعدّلها إزاي؟</summary>
+        <p>أي عميل أو صنف: من تبويب "العملاء" أو "الأصناف" دوس "تعديل". أي حركة: من كشف حساب العميل أو من "آخر الحركات" في الرئيسية دوس "تعديل"،
+        وتقدر تغيّر الكمية أو النوع أو التاريخ أو الأكياس. الرصيد بيتصلح لوحده بعد الحفظ. المسح بيطلب تأكيد.</p>
+      </details>
+      <details class="help">
+        <summary>الأكياس في الحركات القديمة</summary>
+        <p><strong>«من الملف القديم»:</strong> الأكياس دي مكتوبة في ملفك القديم نفسه (محتوى الكيس × عدد الأكياس).</p>
+        <p><strong>«مقدّر من الطلب»:</strong> دي تسليمة، وملفك مكانش مسجل فيها الأكياس، فالأكياس مقدّرة من سطر الطلب اللي اتسلّم بالكامل — راجعها.</p>
+        <p><strong>«عدد الأكياس غير مسجل»:</strong> الملف كان فيه الإجمالي بس، فمحطوط 1 كيس × الإجمالي لحد ما تكتبها بنفسك من «تعديل».</p>
+        <p>الإجمالي والأرصدة زي ما هي في الحالات التلاتة.</p>
+      </details>
+      <details class="help">
+        <summary>الكود بيتعمل إزاي؟</summary>
+        <p>أول ما تضيف عميل بياخد CL-001، والتاني CL-002، وكذلك الأصناف IT-001. تقدر تغيّر الكود بنفسك من "تعديل" بشرط ميتكررش على حاجة تانية.</p>
+      </details>
+      <details class="help">
+        <summary>إزاي أفتح البرنامج من جهاز تاني؟</summary>
+        <p>افتح نفس اللينك، وادخل بنفس الإيميل وكلمة السر. البيانات هتظهر زي ما هي، لأنها على السيرفر مش على الجهاز.</p>
+      </details>
+      <details class="help">
+        <summary>نسيت كلمة السر</summary>
+        <p>كلمة سر البرنامج هي كلمة سر حسابك. لو نسيتها، تقدر تعمل كلمة سر جديدة من لوحة تحكم Supabase
+        (Authentication ← Users ← المستخدم بتاعك ← Reset password)، والبيانات بتفضل مكانها.</p>
+      </details>
+    </div>
+  </section>
+
+</div>
+</main>
+</div><!-- /appRoot -->
+
+<div class="toast" id="toast"></div>
+
+<div class="modal" id="modal" hidden>
+  <div class="modal-card">
+    <div class="modal-head">
+      <h2 id="modalTitle">تعديل</h2>
+      <div class="spacer"></div>
+      <button class="iconbtn" id="modalX" type="button" title="إغلاق">✕</button>
+    </div>
+    <p class="modal-sub" id="modalSub"></p>
+    <div id="modalBody"></div>
+    <div class="modal-foot">
+      <button class="btn" id="modalSave" type="button">حفظ</button>
+      <button class="btn sec" id="modalCancel" type="button">إلغاء</button>
+      <span class="err" id="modalErr" style="min-height:0"></span>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
+<script>/* ============================================================================
+   3) DATA LAYER — البيانات في Supabase
+   ----------------------------------------------------------------------------
+   الفكرة:
+     - أول ما يسجّل دخول، بنسحب صفوفه هو بس من Supabase (Row Level Security
+       بتخلي السيرفر يرجّع صفوفه هو بس) وبنحطها في الذاكرة في نفس الشكل القديم،
+       فكل شاشات العرض بتشتغل زي ما هي.
+     - أي إضافة أو تعديل أو حذف: بتتعدّل في الذاكرة على طول (عشان الشاشة
+       تتحدّث فورًا)، وفي نفس الوقت بتتبعت للسيرفر في طابور بالترتيب.
+     - الرصيد عمره ما بيتخزن كرقم: بيتحسب من سطور الأكياس في كل مرة.
+
+   الجداول:
+     clients(id, user_id, code, name, name_key, phone, note, ...)
+     items(id, user_id, code, name, name_key, paper_type, item_type, size,
+           unit, default_bag_qty, note, ...)
+     movements(id, user_id, client_id, item_id, kind, happened_at, time_known,
+               note, order_no, bag_source, migrated, ...)
+     movement_lines(id, user_id, movement_id, position, bags, per_bag, ...)
+
+   الشكل في الذاكرة (نفس النسخة القديمة بالحرف):
+     clients   : [{id, code, name, key, phone, note, createdAt}]
+     items     : [{id, code, name, key, type, size, paper, unit, bagQty, note, createdAt}]
+     movements : [{id, clientId, itemId, kind:'add'|'out',
+                   lines:[{bags, perBag}], ts:'YYYY-MM-DDTHH:MM', timeKnown,
+                   note, orderNo, bagSource, migrated, createdAt}]
+     settings  : {staleDays, idleMinutes, lastBackup}   ← محفوظة في المتصفح
+   ========================================================================== */
+
+const CFG_KEY    = 'jard_sb_cfg_v1';        // عنوان المشروع + المفتاح العام
+const SET_KEY    = 'jard_sb_settings_v1';   // إعدادات العرض (لكل مستخدم)
+const KDF_ITER   = 250000;
+const SCHEMA     = 2;
+const SB_VERSION = '2.120.0';               // نفس النسخة اللي اتجرّب عليها
+
+let SB = null;              // عميل Supabase
+let USER = null;            // المستخدم المسجل
+let CFG = null;             // {url, key}
+let DB = null;              // نسخة البيانات في الذاكرة
+let storageOK = true;
+let writeChain = Promise.resolve();
+let pendingWrites = 0;
+let failedJobs = [];
+
+/* ---------- أدوات صغيرة ---------- */
+function uuid(){
+  if(window.crypto && crypto.randomUUID) return crypto.randomUUID();
+  const b = new Uint8Array(16);
+  if(window.crypto && crypto.getRandomValues) crypto.getRandomValues(b);
+  else for(let i = 0; i < 16; i++) b[i] = Math.floor(Math.random() * 256);
+  b[6] = (b[6] & 0x0f) | 0x40;
+  b[8] = (b[8] & 0x3f) | 0x80;
+  const h = Array.from(b).map(x => x.toString(16).padStart(2, '0')).join('');
+  return h.slice(0, 8) + '-' + h.slice(8, 12) + '-' + h.slice(12, 16) + '-' + h.slice(16, 20) + '-' + h.slice(20);
+}
+function r2(n){ return Math.round((Number(n) || 0) * 100) / 100; }
+
+// مفتاح المقارنة: يوحّد الهمزات والتاء المربوطة والمسافات
+function keyOf(s){
+  return String(s || '')
+    .replace(/[\u064B-\u0652\u0640]/g, '')
+    .replace(/[أإآٱ]/g, 'ا')
+    .replace(/ى/g, 'ي')
+    .replace(/ة/g, 'ه')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .toLowerCase();
+}
+const fmt = n => new Intl.NumberFormat('en-US', {maximumFractionDigits: 2}).format(r2(n));
+function pad(n){ return String(n).padStart(2, '0'); }
+function showDateTime(ts){
+  if(!ts) return '—';
+  const [d, t] = String(ts).split('T');
+  const p = d.split('-');
+  if(p.length !== 3) return String(ts);
+  return `${p[2]}/${p[1]}/${p[0]}` + (t ? ` ${t.slice(0,5)}` : '');
+}
+function showDate(ts){ return ts ? showDateTime(ts).split(' ')[0] : '—'; }
+function nowLocalInput(){
+  const d = new Date();
+  return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+function daysSince(ts){
+  if(!ts) return null;
+  return Math.floor((Date.now() - new Date(ts).getTime()) / 86400000);
+}
+
+/* ---------- تشفير النسخة الاحتياطية (نفس طريقة النسخة القديمة) ---------- */
+function b64(buf){
+  const bytes = new Uint8Array(buf);
+  let s = '';
+  for(let i = 0; i < bytes.length; i++) s += String.fromCharCode(bytes[i]);
+  return btoa(s);
+}
+function unb64(str){
+  const bin = atob(str);
+  const out = new Uint8Array(bin.length);
+  for(let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+async function deriveKey(password, salt, iter){
+  const enc = new TextEncoder();
+  const base = await crypto.subtle.importKey('raw', enc.encode(password), 'PBKDF2', false, ['deriveKey']);
+  return crypto.subtle.deriveKey(
+    {name: 'PBKDF2', salt: salt, iterations: iter || KDF_ITER, hash: 'SHA-256'},
+    base, {name: 'AES-GCM', length: 256}, false, ['encrypt', 'decrypt']
+  );
+}
+async function encryptJSON(obj, key, salt){
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const data = new TextEncoder().encode(JSON.stringify(obj));
+  const ct = await crypto.subtle.encrypt({name: 'AES-GCM', iv: iv}, key, data);
+  return {app: 'jard', v: SCHEMA, enc: {kdf: 'PBKDF2-SHA256', iter: KDF_ITER, salt: b64(salt), iv: b64(iv), ct: b64(ct)}};
+}
+async function decryptEnvelope(env, key){
+  const plain = await crypto.subtle.decrypt({name: 'AES-GCM', iv: unb64(env.enc.iv)}, key, unb64(env.enc.ct));
+  return JSON.parse(new TextDecoder().decode(plain));
+}
+
+/* ---------- إعدادات الاتصال (محفوظة في المتصفح) ---------- */
+function loadCfg(){
+  try {
+    const raw = localStorage.getItem(CFG_KEY);
+    if(!raw) return null;
+    const c = JSON.parse(raw);
+    if(c && c.url && c.key) return {url: String(c.url).replace(/\/+$/, ''), key: String(c.key).trim()};
+  } catch(e){}
+  return null;
+}
+function saveCfg(c){ try { localStorage.setItem(CFG_KEY, JSON.stringify(c)); } catch(e){} }
+function clearCfg(){ try { localStorage.removeItem(CFG_KEY); } catch(e){} }
+
+// بيرجّع نوع المفتاح من جواه: anon / service_role / '' (المفاتيح الجديدة مش JWT)
+function jwtRole(key){
+  try {
+    const parts = String(key).split('.');
+    if(parts.length !== 3) return '';
+    const b = parts[1].replace(/-/g, '+').replace(/_/g, '/');
+    const pad2 = b + '='.repeat((4 - (b.length % 4)) % 4);
+    const json = JSON.parse(new TextDecoder().decode(unb64(pad2)));
+    return String(json.role || '');
+  } catch(e){ return ''; }
+}
+
+/* ---------- إعدادات العرض (لكل مستخدم، في المتصفح) ---------- */
+function defaultSettings(){ return {staleDays: 30, idleMinutes: 10, lastBackup: null}; }
+function settingsKey(){ return SET_KEY + ':' + (USER ? USER.id : 'anon'); }
+function loadSettings(){
+  try {
+    const raw = localStorage.getItem(settingsKey());
+    if(raw) return Object.assign(defaultSettings(), JSON.parse(raw));
+  } catch(e){}
+  return defaultSettings();
+}
+function saveSettings(){
+  if(!DB) return;
+  try { localStorage.setItem(settingsKey(), JSON.stringify(DB.settings)); } catch(e){}
+}
+// موجودة عشان باقي الكود القديم بينده عليها بعد أي تعديل
+function saveDB(){ saveSettings(); return Promise.resolve(true); }
+
+function emptyDB(){
+  return {schema: SCHEMA, clients: [], items: [], movements: [], settings: loadSettings()};
+}
+
+/* ---------- رسائل الخطأ ---------- */
+function friendlyError(e){
+  const m = String((e && e.message) || e || '');
+  const code = String((e && e.code) || '');
+  if(/JWT expired|invalid JWT|JWT/i.test(m)) return 'الجلسة انتهت. اعمل خروج وادخل تاني.';
+  if(/Failed to fetch|NetworkError|fetch failed|Load failed|network/i.test(m)) return 'مفيش اتصال بالسيرفر. اتأكد من النت وجرّب تاني.';
+  if(code === '42P01' || /relation .* does not exist/i.test(m)) return 'الجداول مش موجودة في المشروع. شغّل ملف supabase-setup.sql من SQL Editor الأول.';
+  if(code === '42501' || /row-level security|permission denied/i.test(m)) return 'مش مسموح بالعملية دي. اتأكد إن ملف supabase-setup.sql اتشغّل كامل.';
+  if(code === '23505' || /duplicate key/i.test(m)) return 'فيه تكرار في الكود. غيّر الكود وجرّب تاني.';
+  if(code === '23503' || /foreign key/i.test(m)) return 'الحركة بتشاور على عميل أو صنف مش موجود. حدّث الصفحة وجرّب تاني.';
+  if(/Invalid API key|apikey|Invalid JWT/i.test(m)) return 'المفتاح غلط. راجع إعدادات الاتصال.';
+  return m || 'خطأ غير معروف';
+}
+function authError(e){
+  const m = String((e && e.message) || e || '');
+  if(/Invalid login credentials/i.test(m)) return 'الإيميل أو كلمة السر غلط.';
+  if(/Email not confirmed/i.test(m)) return 'لازم تأكد الإيميل الأول من الرسالة اللي اتبعتت لك، وبعدين سجّل دخول.';
+  if(/User already registered|already been registered/i.test(m)) return 'الإيميل ده معمول له حساب. اعمل "دخول" بدل "حساب جديد".';
+  if(/Password should be at least/i.test(m)) return 'كلمة السر قصيرة. خليها 6 حروف على الأقل.';
+  if(/invalid email|Unable to validate email/i.test(m)) return 'اكتب إيميل صحيح.';
+  if(/Signups not allowed|signups not allowed/i.test(m)) return 'التسجيل مقفول في المشروع ده. سجّل دخول بالإيميل اللي عملته.';
+  if(/rate limit|too many|For security purposes/i.test(m)) return 'محاولات كتير في وقت قصير. استنى شوية وجرّب تاني.';
+  return m || 'حصل خطأ';
+}
+
+/* ---------- طابور الحفظ على السيرفر ---------- */
+function paintSync(){
+  const el = document.getElementById('syncState');
+  if(el) el.textContent = pendingWrites > 0 ? 'بيحفظ…' : '';
+}
+function hideSyncBanner(){
+  const b = document.getElementById('storageWarn');
+  if(b && failedJobs.length === 0){ b.hidden = true; b.innerHTML = ''; }
+}
+function syncBanner(label, e){
+  const b = document.getElementById('storageWarn');
+  if(!b) return;
+  b.hidden = false;
+  b.className = 'banner bad';
+  b.innerHTML = `<strong>الحفظ على السيرفر فشل (${esc(label)}):</strong> ${esc(friendlyError(e))}
+    <div style="margin-top:8px; display:flex; gap:8px; flex-wrap:wrap">
+      <button class="btn sec sm" id="btnRetrySync" type="button">إعادة المحاولة</button>
+      <button class="btn sec sm" id="btnReloadData" type="button">تحديث من السيرفر</button>
+    </div>`;
+  document.getElementById('btnRetrySync').onclick = retryFailed;
+  document.getElementById('btnReloadData').onclick = async () => {
+    try { await loadAll(); route(); toast('تم التحديث من السيرفر'); }
+    catch(err){ toast(friendlyError(err), true); }
+  };
+}
+function queueWrite(label, fn){
+  pendingWrites++;
+  paintSync();
+  const job = {label: label, fn: fn};
+  writeChain = writeChain.then(async () => {
+    try {
+      const res = await fn();
+      if(res && res.error) throw res.error;
+      failedJobs = failedJobs.filter(j => j !== job);
+      hideSyncBanner();
+    } catch(e){
+      if(failedJobs.indexOf(job) === -1) failedJobs.push(job);
+      syncBanner(label, e);
+    } finally {
+      pendingWrites--;
+      paintSync();
+    }
+  });
+  return writeChain;
+}
+async function retryFailed(){
+  const jobs = failedJobs.slice();
+  failedJobs = [];
+  const b = document.getElementById('storageWarn');
+  if(b){ b.hidden = true; b.innerHTML = ''; }
+  for(const j of jobs) await queueWrite(j.label, j.fn);
+  if(failedJobs.length === 0) toast('تم الحفظ على السيرفر');
+}
+async function flushWrites(){
+  try { await writeChain; } catch(e){}
+}
+
+/* ---------- تحويل الصفوف ---------- */
+function rowToClient(r){
+  return {id: r.id, code: r.code, name: r.name, key: r.name_key || keyOf(r.name),
+          phone: r.phone || '', note: r.note || '', createdAt: r.created_at};
+}
+function clientToRow(c){
+  return {id: c.id, code: c.code, name: c.name, name_key: c.key,
+          phone: c.phone || '', note: c.note || ''};
+}
+function rowToItem(r){
+  return {id: r.id, code: r.code, name: r.name, key: r.name_key || keyOf(r.name),
+          type: r.item_type || '', size: r.size || '', paper: r.paper_type || '',
+          unit: r.unit || 'قطعة', bagQty: Number(r.default_bag_qty) || 1,
+          note: r.note || '', createdAt: r.created_at};
+}
+function itemToRow(i){
+  return {id: i.id, code: i.code, name: i.name, name_key: i.key,
+          paper_type: i.paper || '', item_type: i.type || '', size: i.size || '',
+          unit: i.unit || 'قطعة', default_bag_qty: Number(i.bagQty) || 1, note: i.note || ''};
+}
+function rowToMovement(r, lines){
+  lines = (lines || []).slice().sort((a, b) => (Number(a.position) || 0) - (Number(b.position) || 0));
+  return {
+    id: r.id, clientId: r.client_id, itemId: r.item_id, kind: r.kind === 'out' ? 'out' : 'add',
+    lines: lines.map(l => ({bags: Number(l.bags) || 0, perBag: Number(l.per_bag) || 0})),
+    ts: String(r.happened_at || '').replace(' ', 'T').slice(0, 16),
+    timeKnown: r.time_known !== false,
+    note: r.note || '', orderNo: r.order_no || null,
+    bagSource: r.bag_source || null, migrated: !!r.migrated,
+    createdAt: r.created_at
+  };
+}
+function movementParams(m){
+  return {
+    p_id: m.id,
+    p_client_id: m.clientId,
+    p_item_id: m.itemId,
+    p_kind: m.kind === 'out' ? 'out' : 'add',
+    p_happened_at: String(m.ts || '').length === 16 ? m.ts + ':00' : (m.ts || null),
+    p_time_known: m.timeKnown !== false,
+    p_note: m.note || '',
+    p_order_no: m.orderNo || null,
+    p_bag_source: m.bagSource || null,
+    p_migrated: !!m.migrated,
+    p_lines: (m.lines || []).map(l => ({bags: Number(l.bags) || 0, per_bag: Number(l.perBag) || 0}))
+  };
+}
+
+/* ---------- سحب كل البيانات ---------- */
+// Supabase بيرجّع عدد صفوف محدود في الطلب الواحد، فبنسحب على صفحات
+// لحد ما الصفحة تيجي ناقصة. كده مفيش حركة بتضيع لو العدد كبر.
+const PAGE_SIZE = 500;
+async function fetchAll(table){
+  const out = [];
+  for(let from = 0; ; from += PAGE_SIZE){
+    const res = await SB.from(table).select('*').order('id').range(from, from + PAGE_SIZE - 1);
+    if(res.error) throw res.error;
+    const rows = res.data || [];
+    for(const r of rows) out.push(r);
+    if(rows.length < PAGE_SIZE) break;
+  }
+  return out;
+}
+async function loadAll(){
+  const [clients, items, moves, lines] = await Promise.all([
+    fetchAll('clients'), fetchAll('items'), fetchAll('movements'), fetchAll('movement_lines')
+  ]);
+  const linesByMove = new Map();
+  for(const row of lines){
+    if(!linesByMove.has(row.movement_id)) linesByMove.set(row.movement_id, []);
+    linesByMove.get(row.movement_id).push(row);
+  }
+  const db = emptyDB();
+  db.clients = clients.map(rowToClient);
+  db.items = items.map(rowToItem);
+  db.movements = moves.map(r => rowToMovement(r, linesByMove.get(r.id) || []));
+  DB = db;
+  return DB;
+}
+
+/* ---------- الأكواد ---------- */
+function nextCode(prefix, list){
+  let max = 0;
+  for(const x of list){
+    const m = /^([A-Z]+)-(\d+)$/i.exec(String(x.code || ''));
+    if(m && m[1].toUpperCase() === prefix) max = Math.max(max, Number(m[2]));
+  }
+  return prefix + '-' + String(max + 1).padStart(3, '0');
+}
+function codeTaken(prefix, code, exceptId){
+  const c = String(code || '').trim().toUpperCase();
+  const list = prefix === 'CL' ? DB.clients : DB.items;
+  return list.some(x => x.id !== exceptId && String(x.code || '').toUpperCase() === c);
+}
+
+/* ---------- ترقية بيانات قديمة (نسخة احتياطية من النسخة القديمة) ---------- */
+function upgradeDB(data){
+  const db = {
+    schema: SCHEMA,
+    clients: Array.isArray(data && data.clients) ? data.clients : [],
+    items: Array.isArray(data && data.items) ? data.items : [],
+    movements: Array.isArray(data && data.movements) ? data.movements : [],
+    settings: Object.assign(defaultSettings(), (data && data.settings) || {})
+  };
+  let c = 0, i = 0;
+  for(const cl of db.clients){
+    c++;
+    if(!cl.id) cl.id = uuid();
+    if(!cl.code) cl.code = 'CL-' + String(c).padStart(3, '0');
+    if(cl.key === undefined) cl.key = keyOf(cl.name);
+    if(cl.note === undefined) cl.note = '';
+    if(cl.phone === undefined) cl.phone = '';
+  }
+  for(const it of db.items){
+    i++;
+    if(!it.id) it.id = uuid();
+    if(!it.code) it.code = 'IT-' + String(i).padStart(3, '0');
+    if(it.key === undefined) it.key = keyOf(it.name);
+    if(it.type === undefined) it.type = '';
+    if(it.size === undefined) it.size = '';
+    if(it.paper === undefined) it.paper = '';
+    if(!it.unit) it.unit = 'قطعة';
+    if(it.bagQty === undefined) it.bagQty = 1;
+    if(it.note === undefined) it.note = '';
+  }
+  for(const m of db.movements){
+    if(!m.id) m.id = uuid();
+    if(!Array.isArray(m.lines) || !m.lines.length){
+      const q = Number(m.qty) || 0;
+      m.lines = [{bags: 1, perBag: q}];
+      m.migrated = true;
+      m.bagSource = 'unknown';
+    }
+    if(m.bagSource === undefined) m.bagSource = null;
+    m.lines = m.lines.map(l => ({bags: Number(l.bags) || 0, perBag: Number(l.perBag) || 0}));
+    if(m.timeKnown === undefined) m.timeKnown = true;
+    if(m.note === undefined) m.note = '';
+    if(!m.ts) m.ts = nowLocalInput();
+    delete m.qty;
+  }
+  return db;
+}
+
+/* ---------- بحث ---------- */
+function clientById(id){ return DB.clients.find(c => c.id === id) || null; }
+function itemById(id){ return DB.items.find(i => i.id === id) || null; }
+function findClient(name){ const k = keyOf(name); return DB.clients.find(c => c.key === k) || null; }
+
+// يقبل "CL-003" أو "CL-003 — اسم العميل" أو الاسم بالظبط
+function clientsByText(text){
+  const s = String(text || '').trim();
+  if(!s) return [];
+  const m = /^(CL-\d+)/i.exec(s);
+  if(m){
+    const hit = DB.clients.find(c => String(c.code).toUpperCase() === m[1].toUpperCase());
+    return hit ? [hit] : [];
+  }
+  const k = keyOf(s);
+  return DB.clients.filter(c => c.key === k || keyOf(c.name + ' ' + c.code) === k);
+}
+// يقبل "IT-003" أو "IT-003 — اسم" أو الاسم (بعد "—" نوع الورق)
+function itemsByText(text){
+  const s = String(text || '').trim();
+  if(!s) return [];
+  const m = /^(IT-\d+)/i.exec(s);
+  if(m){
+    const hit = DB.items.find(i => String(i.code).toUpperCase() === m[1].toUpperCase());
+    return hit ? [hit] : [];
+  }
+  const parts = s.split(/\s*—\s*|\s+-\s+/).map(x => x.trim()).filter(Boolean);
+  const kName = keyOf(parts[0]);
+  let list = DB.items.filter(i => i.key === kName);
+  if(parts.length > 1){
+    const kPaper = keyOf(parts[1]);
+    list = list.filter(i => keyOf(i.paper) === kPaper);
+  }
+  return list;
+}
+
+/* ---------- إضافة وتعديل ---------- */
+function addClient(name, phone, note){
+  const clean = String(name || '').replace(/\s+/g, ' ').trim();
+  if(!clean) return null;
+  const found = findClient(clean);
+  if(found) return found;
+  const c = {id: uuid(), code: nextCode('CL', DB.clients), name: clean, key: keyOf(clean),
+             phone: phone || '', note: note || '', createdAt: new Date().toISOString()};
+  DB.clients.push(c);
+  queueWrite('إضافة عميل', () => SB.from('clients').upsert(clientToRow(c), {onConflict: 'id'}));
+  return c;
+}
+function sameItemShape(it, o){
+  return keyOf(it.name) === keyOf(o.name) && keyOf(it.paper) === keyOf(o.paper) &&
+         keyOf(it.type) === keyOf(o.type) && keyOf(it.size) === keyOf(o.size);
+}
+function findItemShape(o){
+  return DB.items.find(i => sameItemShape(i, o)) || null;
+}
+function addItem(o){
+  const clean = String(o.name || '').replace(/\s+/g, ' ').trim();
+  if(!clean) return null;
+  const shape = {name: clean, paper: o.paper || '', type: o.type || '', size: o.size || ''};
+  const found = findItemShape(shape);
+  if(found){
+    if(o.unit && !found.unit) found.unit = o.unit;
+    if(o.bagQty && !found.bagQty) found.bagQty = Number(o.bagQty) || 1;
+    return found;
+  }
+  const it = {id: uuid(), code: nextCode('IT', DB.items), name: clean, key: keyOf(clean),
+              type: shape.type, size: shape.size, paper: shape.paper,
+              unit: o.unit || 'قطعة', bagQty: Number(o.bagQty) || 1, note: o.note || '',
+              createdAt: new Date().toISOString()};
+  DB.items.push(it);
+  queueWrite('إضافة صنف', () => SB.from('items').upsert(itemToRow(it), {onConflict: 'id'}));
+  return it;
+}
+function updateClient(id, patch){
+  const c = clientById(id);
+  if(!c) throw new Error('العميل مش موجود');
+  const code = String(patch.code || '').trim().toUpperCase();
+  if(!code) throw new Error('اكتب كود العميل');
+  if(codeTaken('CL', code, id)) throw new Error('الكود ' + code + ' مستخدم لعميل تاني');
+  const name = String(patch.name || '').replace(/\s+/g, ' ').trim();
+  if(!name) throw new Error('اكتب اسم العميل');
+  const other = DB.clients.find(x => x.id !== id && x.key === keyOf(name));
+  if(other) throw new Error('فيه عميل تاني بنفس الاسم: ' + other.code + ' — ' + other.name);
+  c.code = code; c.name = name; c.key = keyOf(name);
+  if(patch.phone !== undefined) c.phone = String(patch.phone).trim();
+  if(patch.note !== undefined) c.note = String(patch.note).trim();
+  queueWrite('تعديل عميل', () => SB.from('clients').upsert(clientToRow(c), {onConflict: 'id'}));
+  return c;
+}
+function updateItem(id, patch){
+  const it = itemById(id);
+  if(!it) throw new Error('الصنف مش موجود');
+  const code = String(patch.code || '').trim().toUpperCase();
+  if(!code) throw new Error('اكتب كود الصنف');
+  if(codeTaken('IT', code, id)) throw new Error('الكود ' + code + ' مستخدم لصنف تاني');
+  const name = String(patch.name || '').replace(/\s+/g, ' ').trim();
+  if(!name) throw new Error('اكتب اسم الصنف');
+  const shape = {name: name, paper: patch.paper || '', type: patch.type || '', size: patch.size || ''};
+  const dup = DB.items.find(x => x.id !== id && sameItemShape(x, shape));
+  if(dup) throw new Error('فيه صنف بنفس الاسم ونوع الورق: ' + dup.code + ' — ' + dup.name);
+  it.code = code; it.name = name; it.key = keyOf(name);
+  it.paper = shape.paper; it.type = shape.type; it.size = shape.size;
+  if(patch.unit !== undefined) it.unit = String(patch.unit).trim() || 'قطعة';
+  if(patch.bagQty !== undefined) it.bagQty = Number(patch.bagQty) || 1;
+  if(patch.note !== undefined) it.note = String(patch.note).trim();
+  queueWrite('تعديل صنف', () => SB.from('items').upsert(itemToRow(it), {onConflict: 'id'}));
+  return it;
+}
+function deleteClient(id){
+  if(DB.movements.some(m => m.clientId === id)) throw new Error('عليه حركات مسجلة، امسح حركاته الأول');
+  DB.clients = DB.clients.filter(c => c.id !== id);
+  queueWrite('حذف عميل', () => SB.from('clients').delete().eq('id', id));
+}
+function deleteItem(id){
+  if(DB.movements.some(m => m.itemId === id)) throw new Error('عليه حركات مسجلة، امسح حركاته الأول');
+  DB.items = DB.items.filter(i => i.id !== id);
+  queueWrite('حذف صنف', () => SB.from('items').delete().eq('id', id));
+}
+
+/* ---------- الحركات ---------- */
+function cleanLines(lines){
+  return (lines || []).map(l => ({bags: Number(l.bags) || 0, perBag: Number(l.perBag) || 0}))
+    .filter(l => l.bags > 0 && l.perBag > 0);
+}
+function moveTotal(m){
+  let t = 0;
+  for(const l of (m.lines || [])) t += (Number(l.bags) || 0) * (Number(l.perBag) || 0);
+  return r2(t);
+}
+function moveBags(m){
+  let b = 0;
+  for(const l of (m.lines || [])) b += Number(l.bags) || 0;
+  return r2(b);
+}
+// "20 كيس × 1,000 + 3 كيس × 700" أو الكمية لوحدها لو سطر واحد بعدد أكياس 1
+function moveLinesText(m){
+  const ls = m.lines || [];
+  if(ls.length === 1 && Number(ls[0].bags) === 1) return fmt(ls[0].perBag);
+  return ls.map(l => fmt(l.bags) + ' كيس × ' + fmt(l.perBag)).join(' + ');
+}
+function showLast(ts, known){
+  if(!ts) return '—';
+  return known === false ? showDate(ts) : showDateTime(ts);
+}
+function bagDetail(m){
+  const ls = m.lines || [];
+  if(ls.length === 1 && Number(ls[0].bags) === 1) return '';
+  return moveLinesText(m);
+}
+function unitOf(m){
+  const it = itemById(m.itemId);
+  return (it && it.unit) || 'قطعة';
+}
+function qtyText(n, unit){ return fmt(n) + ' ' + (unit || 'قطعة'); }
+
+function addMovement({clientId, itemId, kind, lines, ts, timeKnown, note, orderNo}){
+  const ls = cleanLines(lines);
+  if(!clientId || !itemId) throw new Error('اختار العميل والصنف');
+  if(!ls.length) throw new Error('اكتب عدد الأكياس وكمية الكيس');
+  const m = {
+    id: uuid(), clientId: clientId, itemId: itemId, kind: kind === 'out' ? 'out' : 'add',
+    lines: ls, ts: ts || nowLocalInput(), timeKnown: timeKnown !== false,
+    note: note || '', orderNo: orderNo || null, bagSource: null, migrated: false,
+    createdAt: new Date().toISOString()
+  };
+  DB.movements.push(m);
+  queueWrite('حفظ حركة', () => SB.rpc('save_movement', movementParams(m)));
+  return m;
+}
+function updateMovement(id, patch){
+  const m = DB.movements.find(x => x.id === id);
+  if(!m) throw new Error('الحركة مش موجودة');
+  if(patch.clientId) m.clientId = patch.clientId;
+  if(patch.itemId) m.itemId = patch.itemId;
+  if(patch.kind) m.kind = patch.kind === 'out' ? 'out' : 'add';
+  if(patch.lines){
+    const ls = cleanLines(patch.lines);
+    if(!ls.length) throw new Error('اكتب عدد الأكياس وكمية الكيس');
+    m.lines = ls;
+    m.bagSource = 'edited';
+  }
+  if(patch.ts) m.ts = patch.ts;
+  if(patch.timeKnown !== undefined) m.timeKnown = patch.timeKnown;
+  if(patch.note !== undefined) m.note = String(patch.note).trim();
+  queueWrite('تعديل حركة', () => SB.rpc('save_movement', movementParams(m)));
+  return m;
+}
+function deleteMovement(id){
+  DB.movements = DB.movements.filter(m => m.id !== id);
+  queueWrite('حذف حركة', () => SB.from('movements').delete().eq('id', id));
+}
+
+/* ---------- الحسابات ---------- */
+function balanceOf(clientId, itemId){
+  let b = 0;
+  for(const m of DB.movements){
+    if(m.clientId !== clientId || m.itemId !== itemId) continue;
+    b += (m.kind === 'add' ? moveTotal(m) : -moveTotal(m));
+  }
+  return r2(b);
+}
+function sortMovements(a, b){
+  if(a.ts !== b.ts) return a.ts < b.ts ? -1 : 1;
+  if(a.kind !== b.kind) return a.kind === 'add' ? -1 : 1;
+  return (a.createdAt || '') < (b.createdAt || '') ? -1 : 1;
+}
+function movementsOf(clientId){
+  return DB.movements.filter(m => m.clientId === clientId).sort(sortMovements);
+}
+function clientSummary(clientId){
+  let add = 0, out = 0, last = null, lastKnown = true;
+  const perItem = new Map();
+  for(const m of DB.movements){
+    if(m.clientId !== clientId) continue;
+    const t = moveTotal(m);
+    if(m.kind === 'add') add += t; else out += t;
+    perItem.set(m.itemId, (perItem.get(m.itemId) || 0) + (m.kind === 'add' ? t : -t));
+    if(!last || m.ts > last){ last = m.ts; lastKnown = m.timeKnown !== false; }
+  }
+  let openItems = 0;
+  for(const v of perItem.values()) if(v > 0.0000001) openItems++;
+  return {add: r2(add), out: r2(out), balance: r2(add - out), openItems, last, lastKnown, perItem};
+}
+function itemSummary(itemId){
+  let add = 0, out = 0, last = null, lastKnown = true, clientsWith = 0;
+  const perClient = new Map();
+  for(const m of DB.movements){
+    if(m.itemId !== itemId) continue;
+    const t = moveTotal(m);
+    if(m.kind === 'add') add += t; else out += t;
+    perClient.set(m.clientId, (perClient.get(m.clientId) || 0) + (m.kind === 'add' ? t : -t));
+    if(!last || m.ts > last){ last = m.ts; lastKnown = m.timeKnown !== false; }
+  }
+  for(const v of perClient.values()) if(v > 0.0000001) clientsWith++;
+  return {add: r2(add), out: r2(out), balance: r2(add - out), clientsWith, last, lastKnown, perClient};
+}
+function staleBalances(){
+  const limit = Number(DB.settings.staleDays) || 30;
+  const lastMove = new Map(), bal = new Map();
+  for(const m of DB.movements){
+    const k = m.clientId + '|' + m.itemId;
+    bal.set(k, (bal.get(k) || 0) + (m.kind === 'add' ? moveTotal(m) : -moveTotal(m)));
+    const prev = lastMove.get(k);
+    if(!prev || m.ts > prev) lastMove.set(k, m.ts);
+  }
+  const out = [];
+  for(const [k, v] of bal){
+    if(v <= 0.0000001) continue;
+    const [clientId, itemId] = k.split('|');
+    const ts = lastMove.get(k);
+    const days = daysSince(ts);
+    if(days !== null && days >= limit) out.push({clientId, itemId, balance: r2(v), last: ts, days});
+  }
+  return out.sort((a, b) => b.days - a.days);
+}
+
+/* ---------- النسخة الاحتياطية (مشفرة، وبتشتغل مع النسخة القديمة) ---------- */
+async function exportBackup(password){
+  const pw = String(password || '');
+  if(pw.length < 6) throw new Error('اكتب كلمة سر للنسخة (6 حروف على الأقل)');
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const key = await deriveKey(pw, salt);
+  const env = await encryptJSON(DB, key, salt);
+  const payload = {
+    app: 'جرد المطبعة', v: SCHEMA, encrypted: true,
+    exportedAt: new Date().toISOString(),
+    counts: {clients: DB.clients.length, items: DB.items.length, movements: DB.movements.length},
+    vault: env
+  };
+  downloadBlob(new Blob([JSON.stringify(payload, null, 1)], {type: 'application/json'}),
+               'jard-backup-' + new Date().toISOString().slice(0, 10) + '.json');
+  DB.settings.lastBackup = new Date().toISOString();
+  saveSettings();
+}
+
+// بيقرا ملف نسخة (مشفّر أو قديم غير مشفر) ويرجّع البيانات
+async function readBackupFile(text, password){
+  let parsed;
+  try { parsed = JSON.parse(text); } catch(e){ throw new Error('الملف مش JSON صالح'); }
+  let data;
+  if(parsed && parsed.vault && parsed.vault.enc){
+    const env = parsed.vault;
+    const key = await deriveKey(password || '', unb64(env.enc.salt), env.enc.iter);
+    try { data = await decryptEnvelope(env, key); }
+    catch(e){ throw new Error('كلمة سر النسخة غلط'); }
+  } else if(parsed && parsed.data && Array.isArray(parsed.data.clients)){
+    data = parsed.data;
+  } else if(parsed && Array.isArray(parsed.clients)){
+    data = parsed;
+  } else {
+    throw new Error('الملف مش نسخة احتياطية من البرنامج');
+  }
+  return upgradeDB(data);
+}
+
+// مفتاح مقارنة بسيط لمنع تكرار نفس الحركة في وضع الدمج
+function movementKey(m){
+  return [m.clientId, m.itemId, m.kind, String(m.ts).slice(0, 16),
+          (m.lines || []).map(l => l.bags + 'x' + l.perBag).join('+'), m.note || ''].join('|');
+}
+
+async function importToCloud(fileData, mode){
+  const db = upgradeDB(fileData);
+  let clients = db.clients, items = db.items, movements = db.movements;
+
+  if(mode === 'merge'){
+    const byCodeC = new Map(DB.clients.map(c => [String(c.code).toUpperCase(), c]));
+    const byCodeI = new Map(DB.items.map(i => [String(i.code).toUpperCase(), i]));
+    const mapC = new Map(), mapI = new Map();
+    clients = clients.filter(c => {
+      const hit = byCodeC.get(String(c.code).toUpperCase());
+      if(hit){ mapC.set(c.id, hit.id); return false; }
+      return true;
+    });
+    items = items.filter(i => {
+      const hit = byCodeI.get(String(i.code).toUpperCase());
+      if(hit){ mapI.set(i.id, hit.id); return false; }
+      return true;
+    });
+    const seen = new Set(DB.movements.map(movementKey));
+    movements = movements.map(m => Object.assign({}, m, {
+      clientId: mapC.get(m.clientId) || m.clientId,
+      itemId: mapI.get(m.itemId) || m.itemId
+    })).filter(m => !seen.has(movementKey(m)));
+  }
+
+  const res = await SB.rpc('import_all', {
+    p_clients: clients.map(clientToRow),
+    p_items: items.map(itemToRow),
+    p_movements: movements.map(m => ({
+      id: m.id, client_id: m.clientId, item_id: m.itemId,
+      kind: m.kind === 'out' ? 'out' : 'add',
+      happened_at: String(m.ts || '').length === 16 ? m.ts + ':00' : m.ts,
+      time_known: m.timeKnown !== false,
+      note: m.note || '', order_no: m.orderNo || null,
+      bag_source: m.bagSource || null, migrated: !!m.migrated,
+      lines: (m.lines || []).map(l => ({bags: Number(l.bags) || 0, per_bag: Number(l.perBag) || 0}))
+    })),
+    p_replace: mode === 'replace'
+  });
+  if(res.error) throw res.error;
+  if(db.settings){
+    if(db.settings.staleDays) DB.settings.staleDays = Number(db.settings.staleDays) || 30;
+    if(db.settings.idleMinutes !== undefined) DB.settings.idleMinutes = Number(db.settings.idleMinutes) || 0;
+    saveSettings();
+  }
+  await flushWrites();
+  await loadAll();
+  return res.data || {clients: clients.length, items: items.length, movements: movements.length};
+}
+
+// مسح كل بيانات المستخدم الحالي من السيرفر
+async function wipeCloud(){
+  await flushWrites();
+  const res = await SB.rpc('import_all', {p_clients: [], p_items: [], p_movements: [], p_replace: true});
+  if(res.error) throw res.error;
+  await loadAll();
+}
+
+/* ---------- تنزيل الملفات ---------- */
+function downloadBlob(blob, filename){
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = filename;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
+}
+function csvEscape(v){
+  const s = String(v === null || v === undefined ? '' : v);
+  return /[",\n;]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+}
+function exportAllCsv(){
+  const head = ['التاريخ', 'الوقت', 'كود العميل', 'العميل', 'كود الصنف', 'الصنف', 'نوع الورق',
+                'نوع الحركة', 'تفاصيل الأكياس', 'عدد الأكياس', 'الإجمالي', 'الوحدة', 'ملاحظة'];
+  const rows = DB.movements.slice().sort(sortMovements).map(m => {
+    const c = clientById(m.clientId), i = itemById(m.itemId);
+    const [d, t] = String(m.ts).split('T');
+    return [d, m.timeKnown === false ? '' : (t || '').slice(0, 5),
+            c ? c.code : '', c ? c.name : '', i ? i.code : '', i ? i.name : '', i ? i.paper : '',
+            m.kind === 'add' ? 'إضافة' : 'سحب', moveLinesText(m), moveBags(m),
+            moveTotal(m), unitOf(m), m.note || ''];
+  });
+  const csv = '\uFEFF' + [head, ...rows].map(r => r.map(csvEscape).join(',')).join('\r\n');
+  downloadBlob(new Blob([csv], {type: 'text/csv;charset=utf-8'}), 'jard-movements-' + new Date().toISOString().slice(0, 10) + '.csv');
+}
+</script>
+<script>/* ============================================================================
+   4) UI LAYER - رسم الشاشات من البيانات
+   ========================================================================== */
+
+function $(sel){ return document.querySelector(sel); }
+function $$(sel){ return Array.from(document.querySelectorAll(sel)); }
+function esc(s){ return String(s === null || s === undefined ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function bagNote(m){
+  if(m.bagSource === 'old') return '<div class="cellsub">من الملف القديم</div>';
+  if(m.bagSource === 'estimated') return '<div class="cellsub">مقدّر من الطلب</div>';
+  if(m.bagSource === 'unknown') return '<div class="cellsub">عدد الأكياس غير مسجل</div>';
+  return '';
+}
+function codeChip(code){ return code ? `<span class="code">${esc(code)}</span>` : ''; }
+
+let toastTimer = null;
+function toast(msg, bad){
+  const t = $('#toast');
+  t.textContent = msg;
+  t.style.background = bad ? '#7d1a14' : '#0d2a33';
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 3600);
+}
+function showStorageWarning(msg){
+  const b = $('#storageWarn');
+  b.hidden = false;
+  b.className = 'banner bad';
+  b.textContent = msg;
+}
+
+/* ---------- سطور الأكياس ---------- */
+function lineRowHTML(l){
+  const bags = l && l.bags !== undefined ? l.bags : 1;
+  const perBag = l && l.perBag !== undefined ? l.perBag : '';
+  return `<div class="line-row" data-line>
+    <div class="field" style="flex:0 1 120px">
+      <label class="f">عدد الأكياس</label>
+      <input class="inp num" data-bags type="number" min="0" step="any" value="${esc(bags)}" placeholder="1">
+    </div>
+    <div class="field" style="flex:0 1 140px">
+      <label class="f">كمية الكيس</label>
+      <input class="inp num" data-perbag type="number" min="0" step="any" value="${perBag === '' ? '' : esc(perBag)}" placeholder="1000">
+    </div>
+    <div class="field" style="flex:1 1 120px">
+      <label class="f">إجمالي السطر</label>
+      <div class="line-total" data-linetotal>0</div>
+    </div>
+    <button type="button" class="btn ghost sm" data-removeline title="حذف السطر">حذف</button>
+  </div>`;
+}
+function addLineTo(box, l){
+  box.insertAdjacentHTML('beforeend', lineRowHTML(l));
+  recalcBox(box);
+}
+function readLines(box){
+  return $$('[data-line]').filter(r => r.closest('.lines') === box || box.contains(r)).map(r => ({
+    bags: Number(r.querySelector('[data-bags]').value) || 0,
+    perBag: Number(r.querySelector('[data-perbag]').value) || 0
+  })).filter(l => l.bags > 0 && l.perBag > 0);
+}
+function recalcBox(box){
+  let total = 0;
+  for(const r of Array.from(box.querySelectorAll('[data-line]'))){
+    const bags = Number(r.querySelector('[data-bags]').value) || 0;
+    const per = Number(r.querySelector('[data-perbag]').value) || 0;
+    const t = r2(bags * per);
+    total += t;
+    r.querySelector('[data-linetotal]').textContent = fmt(t);
+  }
+  const out = box.dataset.total ? document.querySelector(box.dataset.total) : null;
+  if(out) out.textContent = fmt(total) + (box.dataset.unit ? ' ' + box.dataset.unit : '');
+  return r2(total);
+}
+function bindLinesBox(box){
+  box.addEventListener('input', () => recalcBox(box));
+  box.addEventListener('click', e => {
+    const rm = e.target.closest('[data-removeline]');
+    if(rm){
+      const rows = box.querySelectorAll('[data-line]');
+      if(rows.length > 1) rm.closest('[data-line]').remove();
+      else { rm.closest('[data-line]').querySelectorAll('input').forEach(i => i.value = ''); }
+      recalcBox(box);
+    }
+  });
+}
+
+/* ---------- المودال ---------- */
+let modalSave = null;
+function openModal(opts){
+  $('#modalTitle').textContent = opts.title || 'تعديل';
+  const sub = $('#modalSub');
+  sub.textContent = opts.sub || '';
+  sub.hidden = !opts.sub;
+  $('#modalBody').innerHTML = opts.body || '';
+  $('#modalErr').textContent = '';
+  $('#modal').hidden = false;
+  modalSave = opts.onSave || null;
+  setTimeout(() => {
+    const first = $('#modalBody').querySelector('input,select,textarea');
+    if(first) first.focus();
+  }, 40);
+}
+function closeModal(){
+  $('#modal').hidden = true;
+  $('#modalBody').innerHTML = '';
+  modalSave = null;
+}
+
+/* ---------- التوجيه ---------- */
+function route(){
+  const raw = location.hash.replace(/^#\/?/, '') || 'home';
+  const parts = raw.split('?')[0].split('/');
+  const view = parts[0];
+  const param = parts[1] || '';
+  $$('.view').forEach(v => v.hidden = true);
+  $$('nav.tabs a').forEach(a => a.classList.toggle('on', a.dataset.tab === (view === 'client' ? 'clients' : view)));
+
+  if(view === 'client' && param){
+    renderClient(param);
+    $('#view-client').hidden = false;
+    window.scrollTo(0, 0);
+    return;
+  }
+  const target = {home: 'view-home', new: 'view-new', clients: 'view-clients', items: 'view-items', backup: 'view-backup'}[view] || 'view-home';
+  $('#' + target).hidden = false;
+  if(view === 'home') renderHome();
+  if(view === 'new') renderNewForm();
+  if(view === 'clients') renderClients();
+  if(view === 'items') renderItems();
+  if(view === 'backup') renderBackup();
+  window.scrollTo(0, 0);
+}
+
+/* ---------- الرئيسية ---------- */
+let homeQuery = '';
+function renderHome(){
+  let totalRemaining = 0, clientsWithBalance = 0, todayCount = 0, lastMove = null;
+  const today = nowLocalInput().slice(0, 10);
+  for(const c of DB.clients){
+    const s = clientSummary(c.id);
+    if(s.balance > 0.0000001){ totalRemaining += s.balance; clientsWithBalance++; }
+  }
+  for(const m of DB.movements){
+    if(String(m.ts).slice(0, 10) === today) todayCount++;
+    if(!lastMove || m.ts > lastMove) lastMove = m.ts;
+  }
+  const itemsWithBalance = DB.items.filter(i => itemSummary(i.id).balance > 0.0000001).length;
+
+  $('#homeStats').innerHTML = `
+    <div class="stat brand">
+      <div class="k">إجمالي المتبقي (قطعة)</div>
+      <div class="v num">${fmt(totalRemaining)}</div>
+      <div class="h">من ${fmt(DB.movements.length)} حركة مسجلة</div>
+    </div>
+    <div class="stat">
+      <div class="k">عملاء عليهم رصيد</div>
+      <div class="v num">${fmt(clientsWithBalance)}</div>
+      <div class="h">من إجمالي ${fmt(DB.clients.length)} عميل</div>
+    </div>
+    <div class="stat">
+      <div class="k">حركات النهارده</div>
+      <div class="v num">${fmt(todayCount)}</div>
+      <div class="h">آخر حركة: ${lastMove ? showDate(lastMove) : '—'}</div>
+    </div>
+    <div class="stat">
+      <div class="k">أصناف عليها رصيد</div>
+      <div class="v num">${fmt(itemsWithBalance)}</div>
+      <div class="h">من إجمالي ${fmt(DB.items.length)} صنف</div>
+    </div>`;
+
+  const blank = !DB.clients.length && !DB.items.length && !DB.movements.length;
+  $('#homeEmpty').innerHTML = blank ? `<div class="warnbox" style="margin-bottom:18px">
+      <strong>مفيش أي بيانات في حسابك لسه.</strong> لو معاك نسخة احتياطية من البرنامج القديم (ملف json)، استوردها من تبويب «النسخ الاحتياطي» ← «استيراد نسخة إلى Supabase» وهترجع كل حاجة زي ما كانت. لو أول مرة تبدأ، ضيف أول عميل وأول صنف من التبويبات فوق.
+      <div style="margin-top:10px"><a class="btn sm" href="#/backup">استيراد نسخة احتياطية</a></div>
+    </div>` : '';
+
+  const q = keyOf(homeQuery);
+  const rows = [];
+  for(const c of DB.clients){
+    const s = clientSummary(c.id);
+    const itemNames = [];
+    for(const [itemId, bal] of s.perItem){
+      if(bal > 0.0000001){ const it = itemById(itemId); if(it) itemNames.push(it.name + ' ' + it.code); }
+    }
+    if(q && !(c.key.includes(q) || String(c.code).toLowerCase().includes(q) || itemNames.some(n => keyOf(n).includes(q)))) continue;
+    rows.push({client: c, summary: s});
+  }
+  rows.sort((a, b) => b.summary.balance - a.summary.balance || a.client.name.localeCompare(b.client.name, 'ar'));
+
+  $('#homeClients').innerHTML = rows.length
+    ? rows.slice(0, 300).map(r => {
+        const bal = r.summary.balance;
+        const cls = bal < 0 ? 'out' : (bal > 0 ? 'in' : 'mute');
+        return `<tr>
+          <td>${codeChip(r.client.code)}</td>
+          <td><a class="tname" href="#/client/${r.client.id}">${esc(r.client.name)}</a></td>
+          <td class="n"><span class="pill ${cls}">${fmt(bal)}</span></td>
+          <td>${r.summary.openItems ? r.summary.openItems + ' صنف' : '—'}</td>
+          <td class="small">${showLast(r.summary.last, r.summary.lastKnown)}</td>
+          <td><a class="btn ghost sm" href="#/client/${r.client.id}">كشف الحساب</a></td>
+        </tr>`;
+      }).join('')
+    : `<tr><td colspan="6" class="empty">مفيش نتائج. جرّب اسم أو كود تاني.</td></tr>`;
+
+  const itemRows = DB.items.map(it => ({item: it, s: itemSummary(it.id)}))
+    .sort((a, b) => b.s.balance - a.s.balance || a.item.name.localeCompare(b.item.name, 'ar'));
+  $('#homeItems').innerHTML = itemRows.length
+    ? itemRows.slice(0, 40).map(r => `<tr>
+        <td>${codeChip(r.item.code)}</td>
+        <td class="tname">${esc(r.item.name)}</td>
+        <td class="small">${esc(r.item.paper || '—')}</td>
+        <td class="n">${fmt(r.s.add)}</td>
+        <td class="n">${fmt(r.s.out)}</td>
+        <td class="n"><strong>${fmt(r.s.balance)}</strong></td>
+      </tr>`).join('')
+    : `<tr><td colspan="6" class="empty">مفيش أصناف لسه.</td></tr>`;
+
+  const stale = staleBalances().slice(0, 15);
+  $('#staleSub').textContent = `عليها رصيد وبقالها ${fmt(DB.settings.staleDays)} يوم أو أكتر من غير حركة`;
+  $('#staleList').innerHTML = stale.length
+    ? stale.map(s => {
+        const c = clientById(s.clientId), i = itemById(s.itemId);
+        return `<tr>
+          <td><a href="#/client/${s.clientId}">${esc(c ? c.name : '')}</a></td>
+          <td>${esc(i ? i.name : '')}</td>
+          <td class="n">${fmt(s.balance)}</td>
+          <td class="small">${showDate(s.last)}</td>
+          <td class="n"><span class="pill warn">${fmt(s.days)} يوم</span></td>
+        </tr>`;
+      }).join('')
+    : `<tr><td colspan="5" class="empty">تمام، كل الأصناف اتحركت قريب.</td></tr>`;
+
+  const recent = DB.movements.slice().sort(sortMovements).reverse().slice(0, 25);
+  $('#recentBody').innerHTML = recent.length
+    ? recent.map(m => {
+        const c = clientById(m.clientId), i = itemById(m.itemId);
+        return `<tr>
+          <td class="small">${showDateTime(m.ts)}</td>
+          <td>${esc(c ? c.name : '—')}<div class="cellsub">${codeChip(c ? c.code : '')}</div></td>
+          <td>${esc(i ? i.name : '—')}<div class="cellsub">${codeChip(i ? i.code : '')} ${esc(i && i.paper ? i.paper : '')}</div></td>
+          <td><span class="pill ${m.kind === 'add' ? 'in' : 'out'}">${m.kind === 'add' ? 'إضافة' : 'سحب'}</span></td>
+          <td class="bagline">${bagDetail(m) ? esc(bagDetail(m)) : '<span class="small">—</span>'}${bagNote(m)}</td>
+          <td class="n"><strong>${qtyText(moveTotal(m), unitOf(m))}</strong></td>
+          <td class="no-print"><button class="btn ghost sm edit-move" data-id="${m.id}">تعديل</button></td>
+        </tr>`;
+      }).join('')
+    : `<tr><td colspan="7" class="empty">مفيش حركات لسه.</td></tr>`;
+  $$('#recentBody .edit-move').forEach(b => b.onclick = () => editMovementModal(b.dataset.id));
+}
+
+/* ---------- العملاء ---------- */
+let clientsQuery = '';
+function renderClients(){
+  const q = keyOf(clientsQuery);
+  const list = DB.clients
+    .map(c => ({c, s: clientSummary(c.id)}))
+    .filter(r => !q || r.c.key.includes(q) || String(r.c.code).toLowerCase().includes(q) || keyOf(r.c.phone).includes(q))
+    .sort((a, b) => b.s.balance - a.s.balance || a.c.name.localeCompare(b.c.name, 'ar'));
+
+  $('#clientsBody').innerHTML = list.length
+    ? list.map(r => `<tr>
+        <td>${codeChip(r.c.code)}</td>
+        <td><a class="tname" href="#/client/${r.c.id}">${esc(r.c.name)}</a>
+            ${r.c.phone ? `<div class="cellsub">${esc(r.c.phone)}</div>` : ''}
+            ${r.c.note ? `<div class="cellsub">📝 ${esc(r.c.note)}</div>` : ''}</td>
+        <td class="n">${fmt(r.s.add)}</td>
+        <td class="n">${fmt(r.s.out)}</td>
+        <td class="n"><span class="pill ${r.s.balance < 0 ? 'out' : (r.s.balance > 0 ? 'in' : 'mute')}">${fmt(r.s.balance)}</span></td>
+        <td class="small">${showLast(r.s.last, r.s.lastKnown)}</td>
+        <td class="no-print"><div class="tools">
+          <a class="btn ghost sm" href="#/client/${r.c.id}">كشف</a>
+          <button class="btn sec sm edit-client" data-id="${r.c.id}">تعديل</button>
+        </div></td>
+      </tr>`).join('')
+    : `<tr><td colspan="7" class="empty">مفيش عملاء بالاسم ده. ضيفه من الخانة اللي فوق.</td></tr>`;
+  $$('#clientsBody .edit-client').forEach(b => b.onclick = () => editClientModal(b.dataset.id));
+}
+
+/* ---------- كشف عميل ---------- */
+function renderClient(clientId){
+  const c = clientById(clientId);
+  const host = $('#clientBody');
+  if(!c){ host.innerHTML = `<div class="card"><p>العميل مش موجود. <a href="#/clients">رجوع للعملاء</a></p></div>`; return; }
+
+  const s = clientSummary(c.id);
+  const moves = movementsOf(c.id);
+  const running = new Map();
+  const rows = moves.map(m => {
+    const after = (running.get(m.itemId) || 0) + (m.kind === 'add' ? moveTotal(m) : -moveTotal(m));
+    running.set(m.itemId, after);
+    return {m, after: r2(after)};
+  });
+
+  const itemRows = [];
+  for(const [itemId, bal] of s.perItem){
+    const it = itemById(itemId);
+    let add = 0, out = 0, last = null, lastKnown = true;
+    for(const m of moves){
+      if(m.itemId !== itemId) continue;
+      const t = moveTotal(m);
+      if(m.kind === 'add') add += t; else out += t;
+      if(!last || m.ts > last){ last = m.ts; lastKnown = m.timeKnown !== false; }
+    }
+    itemRows.push({item: it, add: r2(add), out: r2(out), bal: r2(bal), last, lastKnown});
+  }
+  itemRows.sort((a, b) => b.bal - a.bal);
+
+  host.innerHTML = `
+  <div class="print-only" style="margin-bottom:14px">
+    <h2 style="font-size:18px">كشف حساب: ${esc(c.name)} (${esc(c.code)})</h2>
+    <p class="small">تاريخ الطباعة: ${showDateTime(nowLocalInput())} — جرد المطبعة</p>
+  </div>
+  <div class="card">
+    <div class="crumb"><a href="#/clients">العملاء</a> / ${esc(c.name)}</div>
+    <div class="headline">
+      <div>
+        <h2>${esc(c.name)} ${codeChip(c.code)}</h2>
+        <div class="kv">
+          <span>${fmt(moves.length)} حركة</span>
+          <span>آخر حركة: ${showLast(s.last, s.lastKnown)}</span>
+          ${c.phone ? `<span>${esc(c.phone)}</span>` : ''}
+        </div>
+        ${c.note ? `<div class="small" style="margin-top:6px">📝 ${esc(c.note)}</div>` : ''}
+      </div>
+      <div class="spacer"></div>
+      <div class="tools no-print">
+        <a class="btn" href="#/new?client=${c.id}">حركة جديدة</a>
+        <button class="btn sec" id="btnEditClient">تعديل بيانات العميل</button>
+        <button class="btn sec" id="btnPrint">طباعة / PDF</button>
+        <button class="btn sec" id="btnCsv">تنزيل CSV</button>
+      </div>
+    </div>
+
+    <div class="grid g4" style="margin-top:14px">
+      <div class="stat"><div class="k">إجمالي المضاف</div><div class="v num">${fmt(s.add)}</div></div>
+      <div class="stat"><div class="k">إجمالي المسحوب</div><div class="v num">${fmt(s.out)}</div></div>
+      <div class="stat brand"><div class="k">المتبقي عند العميل</div><div class="v num">${fmt(s.balance)}</div></div>
+      <div class="stat"><div class="k">أصناف عليها رصيد</div><div class="v num">${fmt(s.openItems)}</div></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>الرصيد لكل صنف</h2>
+    <p class="sub">إيه اللي لسه عند العميل من كل صنف</p>
+    <div class="tbl-wrap">
+      <table class="t">
+        <thead><tr><th>الكود</th><th>الصنف</th><th>نوع الورق</th><th>مضاف</th><th>مسحوب</th><th>المتبقي</th><th>آخر حركة</th></tr></thead>
+        <tbody>${itemRows.length ? itemRows.map(r => `<tr>
+          <td>${codeChip(r.item ? r.item.code : '')}</td>
+          <td class="tname">${esc(r.item ? r.item.name : '—')}</td>
+          <td class="small">${esc(r.item && r.item.paper ? r.item.paper : '—')}</td>
+          <td class="n">${fmt(r.add)}</td>
+          <td class="n">${fmt(r.out)}</td>
+          <td class="n"><span class="pill ${r.bal < 0 ? 'out' : (r.bal > 0 ? 'in' : 'mute')}">${fmt(r.bal)}</span></td>
+          <td class="small">${showLast(r.last, r.lastKnown)}</td>
+        </tr>`).join('') : `<tr><td colspan="7" class="empty">مفيش حركات لسه.</td></tr>`}</tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2 class="no-print">كشف الحساب</h2>
+    <p class="sub no-print">كل حركة بتاريخها ووقتها وتفاصيل الأكياس، والرصيد بعد كل حركة</p>
+    <div class="tbl-wrap">
+      <table class="t" style="min-width:860px">
+        <thead><tr><th>التاريخ</th><th>الوقت</th><th>الصنف</th><th>نوع الحركة</th><th>الأكياس والكمية</th><th>الإجمالي</th><th>رصيد الصنف بعد الحركة</th><th>ملاحظة</th><th class="no-print"></th></tr></thead>
+        <tbody>${rows.length ? rows.map(r => {
+          const it = itemById(r.m.itemId);
+          const t = String(r.m.ts).split('T')[1] || '';
+          const time = r.m.timeKnown === false ? '<span class="pill mute">غير مسجل</span>' : esc(t.slice(0,5));
+          return `<tr>
+            <td class="num">${esc(showDate(r.m.ts))}</td>
+            <td class="num">${time}</td>
+            <td>${esc(it ? it.name : '—')}<div class="cellsub">${codeChip(it ? it.code : '')} ${esc(it && it.paper ? it.paper : '')}</div></td>
+            <td><span class="pill ${r.m.kind === 'add' ? 'in' : 'out'}">${r.m.kind === 'add' ? 'إضافة' : 'سحب'}</span></td>
+            <td class="bagline">${bagDetail(r.m) ? esc(bagDetail(r.m)) : '<span class="small">—</span>'}${r.m.lines && r.m.lines.length > 1 ? `<div class="cellsub">${fmt(moveBags(r.m))} كيس في ${r.m.lines.length} سطور</div>` : ''}${bagNote(r.m)}</td>
+            <td class="n">${qtyText(moveTotal(r.m), unitOf(r.m))}</td>
+            <td class="n"><strong>${fmt(r.after)}</strong></td>
+            <td class="small">${esc(r.m.note || '')}</td>
+            <td class="no-print"><div class="tools">
+              <button class="btn ghost sm edit-move" data-id="${r.m.id}">تعديل</button>
+              <button class="btn ghost sm del-move" data-id="${r.m.id}">حذف</button>
+            </div></td>
+          </tr>`;
+        }).join('') : `<tr><td colspan="9" class="empty">مفيش حركات لسه. ابدأ من "حركة جديدة".</td></tr>`}</tbody>
+      </table>
+    </div>
+  </div>`;
+
+  $('#btnPrint').onclick = () => window.print();
+  $('#btnCsv').onclick = () => exportClientCsv(c.id);
+  $('#btnEditClient').onclick = () => editClientModal(c.id);
+  $$('#clientBody .edit-move').forEach(b => b.onclick = () => editMovementModal(b.dataset.id));
+  $$('#clientBody .del-move').forEach(b => b.onclick = () => {
+    const m = DB.movements.find(x => x.id === b.dataset.id);
+    if(!m) return;
+    const it = itemById(m.itemId);
+    const msg = 'تحذف الحركة؟\n' + (m.kind === 'add' ? 'إضافة' : 'سحب') + ' ' + qtyText(moveTotal(m), unitOf(m)) +
+                ' من "' + (it ? it.name : '') + '" بتاريخ ' + showDateTime(m.ts) + '\nالرصيد هيتصلح لوحده.';
+    if(confirm(msg)){ deleteMovement(m.id); toast('تم حذف الحركة، والرصيد اتصلح'); renderClient(clientId); }
+  });
+}
+
+function exportClientCsv(clientId){
+  const c = clientById(clientId);
+  if(!c) return;
+  const moves = movementsOf(c.id);
+  const running = new Map();
+  const head = ['التاريخ', 'الوقت', 'كود الصنف', 'الصنف', 'نوع الورق', 'نوع الحركة', 'الأكياس والكمية', 'الإجمالي', 'الوحدة', 'رصيد الصنف بعد الحركة', 'ملاحظة'];
+  const rows = moves.map(m => {
+    const it = itemById(m.itemId);
+    const after = (running.get(m.itemId) || 0) + (m.kind === 'add' ? moveTotal(m) : -moveTotal(m));
+    running.set(m.itemId, after);
+    const t = String(m.ts).split('T')[1] || '';
+    return [String(m.ts).split('T')[0], m.timeKnown === false ? '' : t.slice(0,5), it ? it.code : '', it ? it.name : '',
+            it ? it.paper : '', m.kind === 'add' ? 'إضافة' : 'سحب', moveLinesText(m), moveTotal(m), unitOf(m), r2(after), m.note || ''];
+  });
+  const csv = '\uFEFF' + [head, ...rows].map(r => r.map(csvEscape).join(',')).join('\r\n');
+  downloadBlob(new Blob([csv], {type: 'text/csv;charset=utf-8'}), 'kashf-' + (c.code || 'client') + '.csv');
+}
+
+/* ---------- الأصناف ---------- */
+let itemsQuery = '';
+function renderItems(){
+  const q = keyOf(itemsQuery);
+  const list = DB.items.map(i => ({i, s: itemSummary(i.id)}))
+    .filter(r => !q || r.i.key.includes(q) || keyOf(r.i.type).includes(q) || keyOf(r.i.paper).includes(q) ||
+                 String(r.i.code).toLowerCase().includes(q) || keyOf(r.i.size).includes(q))
+    .sort((a, b) => b.s.balance - a.s.balance || a.i.name.localeCompare(b.i.name, 'ar'));
+
+  $('#itemsBody').innerHTML = list.length
+    ? list.map(r => `<tr>
+        <td>${codeChip(r.i.code)}</td>
+        <td class="tname">${esc(r.i.name)}
+          ${r.i.note ? `<div class="cellsub">📝 ${esc(r.i.note)}</div>` : ''}</td>
+        <td>${r.i.paper ? `<span class="pill brand">${esc(r.i.paper)}</span>` : '<span class="small">—</span>'}</td>
+        <td class="small">${[r.i.type, r.i.size].filter(Boolean).map(esc).join(' / ') || '—'}</td>
+        <td class="small">${esc(r.i.unit || 'قطعة')}</td>
+        <td class="n">${r.i.bagQty ? fmt(r.i.bagQty) : '—'}</td>
+        <td class="n">${fmt(r.s.add)}</td>
+        <td class="n">${fmt(r.s.out)}</td>
+        <td class="n"><span class="pill ${r.s.balance < 0 ? 'out' : (r.s.balance > 0 ? 'in' : 'mute')}">${fmt(r.s.balance)}</span></td>
+        <td class="n">${fmt(r.s.clientsWith)}</td>
+        <td class="no-print"><button class="btn sec sm edit-item" data-id="${r.i.id}">تعديل</button></td>
+      </tr>`).join('')
+    : `<tr><td colspan="11" class="empty">مفيش أصناف بالاسم ده. ضيفه من الخانة اللي فوق.</td></tr>`;
+  $$('#itemsBody .edit-item').forEach(b => b.onclick = () => editItemModal(b.dataset.id));
+}
+
+/* ---------- مودال العميل ---------- */
+function editClientModal(id){
+  const c = clientById(id);
+  if(!c) return;
+  const s = clientSummary(c.id);
+  openModal({
+    title: 'تعديل عميل',
+    sub: 'الكود لازم يبقى مميز وميتكررش. تعديل الاسم بيظهر في كل الشاشات والكشوف.',
+    body: `
+      <div class="row">
+        <div class="field" style="flex:0 1 130px">
+          <label class="f">الكود</label>
+          <input class="inp" id="ecCode" value="${esc(c.code)}">
+        </div>
+        <div class="field" style="flex:1 1 220px">
+          <label class="f">الاسم</label>
+          <input class="inp" id="ecName" value="${esc(c.name)}">
+        </div>
+      </div>
+      <div class="row">
+        <div class="field" style="flex:0 1 200px">
+          <label class="f">التليفون</label>
+          <input class="inp" id="ecPhone" value="${esc(c.phone)}">
+        </div>
+        <div class="field" style="flex:1 1 260px">
+          <label class="f">ملاحظات</label>
+          <input class="inp" id="ecNote" value="${esc(c.note)}" placeholder="أي حاجة تحب تفتكرها عن العميل">
+        </div>
+      </div>
+      <p class="small" style="margin:6px 0 0">رصيده الحالي: <strong>${fmt(s.balance)}</strong> من ${fmt(s.openItems)} صنف.</p>`,
+    onSave(){
+      updateClient(id, {
+        code: $('#ecCode').value, name: $('#ecName').value,
+        phone: $('#ecPhone').value, note: $('#ecNote').value
+      });
+      closeModal();
+      toast('تم تعديل بيانات العميل');
+      if(location.hash.indexOf('#/client/') === 0) renderClient(id); else renderClients();
+      renderHome();
+      return true;
+    }
+  });
+}
+
+/* ---------- مودال الصنف ---------- */
+function editItemModal(id){
+  const it = itemById(id);
+  if(!it) return;
+  const s = itemSummary(id);
+  openModal({
+    title: 'تعديل صنف',
+    sub: 'الاسم ونوع الورق صفات. لو غيّرت نوع الورق، الصنف بيفضل بكوده ورصيده زي ما هو.',
+    body: `
+      <div class="row">
+        <div class="field" style="flex:0 1 130px">
+          <label class="f">الكود</label>
+          <input class="inp" id="eiCode" value="${esc(it.code)}">
+        </div>
+        <div class="field" style="flex:1 1 240px">
+          <label class="f">الاسم</label>
+          <input class="inp" id="eiName" value="${esc(it.name)}">
+        </div>
+        <div class="field" style="flex:0 1 160px">
+          <label class="f">نوع الورق</label>
+          <input class="inp" id="eiPaper" list="paperList" value="${esc(it.paper)}">
+        </div>
+      </div>
+      <div class="row">
+        <div class="field" style="flex:1 1 150px">
+          <label class="f">النوع</label>
+          <input class="inp" id="eiType" value="${esc(it.type)}">
+        </div>
+        <div class="field" style="flex:0 1 110px">
+          <label class="f">المقاس</label>
+          <input class="inp" id="eiSize" value="${esc(it.size)}">
+        </div>
+        <div class="field" style="flex:0 1 120px">
+          <label class="f">الوحدة</label>
+          <input class="inp" id="eiUnit" list="unitList" value="${esc(it.unit || 'قطعة')}">
+        </div>
+        <div class="field" style="flex:0 1 130px">
+          <label class="f">كمية الكيس</label>
+          <input class="inp num" id="eiBag" type="number" min="0" step="any" value="${esc(it.bagQty || 1)}">
+        </div>
+      </div>
+      <div class="field">
+        <label class="f">ملاحظات</label>
+        <input class="inp" id="eiNote" value="${esc(it.note)}" placeholder="مثال: الورق بيتجاب من مطبعة كذا">
+      </div>
+      <p class="small" style="margin:0">مضاف ${fmt(s.add)} — مسحوب ${fmt(s.out)} — المتبقي ${fmt(s.balance)} ${esc(it.unit || 'قطعة')}.</p>`,
+    onSave(){
+      updateItem(id, {
+        code: $('#eiCode').value, name: $('#eiName').value, paper: $('#eiPaper').value.trim(),
+        type: $('#eiType').value.trim(), size: $('#eiSize').value.trim(),
+        unit: $('#eiUnit').value.trim(), bagQty: $('#eiBag').value, note: $('#eiNote').value
+      });
+      closeModal();
+      toast('تم تعديل الصنف');
+      renderItems(); renderHome();
+      if(location.hash.indexOf('#/client/') === 0) renderClient(location.hash.split('/')[2]);
+      return true;
+    }
+  });
+}
+
+/* ---------- مودال الحركة ---------- */
+function editMovementModal(id){
+  const m = DB.movements.find(x => x.id === id);
+  if(!m) return;
+  const clients = DB.clients.slice().sort((a, b) => a.name.localeCompare(b.name, 'ar'));
+  const items = DB.items.slice().sort((a, b) => a.name.localeCompare(b.name, 'ar'));
+  openModal({
+    title: 'تعديل حركة',
+    sub: 'تقدر تغيّر العميل أو الصنف أو النوع أو الأكياس أو التاريخ. الرصيد بيتحسب من الأول بعد الحفظ.',
+    body: `
+      <div class="row">
+        <div class="field" style="flex:1 1 220px">
+          <label class="f">العميل</label>
+          <select class="inp" id="emClient">${clients.map(c => `<option value="${c.id}" ${c.id === m.clientId ? 'selected' : ''}>${esc(c.code)} — ${esc(c.name)}</option>`).join('')}</select>
+        </div>
+        <div class="field" style="flex:1 1 240px">
+          <label class="f">الصنف</label>
+          <select class="inp" id="emItem">${items.map(i => `<option value="${i.id}" ${i.id === m.itemId ? 'selected' : ''}>${esc(i.code)} — ${esc(i.name)}${i.paper ? ' (' + esc(i.paper) + ')' : ''}</option>`).join('')}</select>
+        </div>
+      </div>
+      <div class="row">
+        <div class="field" style="flex:0 1 200px">
+          <label class="f">نوع الحركة</label>
+          <div class="row" style="gap:8px">
+            <label class="pill in" style="padding:8px 13px; cursor:pointer; display:flex; align-items:center; gap:6px">
+              <input type="radio" name="emKind" value="add" ${m.kind === 'add' ? 'checked' : ''}> إضافة
+            </label>
+            <label class="pill out" style="padding:8px 13px; cursor:pointer; display:flex; align-items:center; gap:6px">
+              <input type="radio" name="emKind" value="out" ${m.kind === 'out' ? 'checked' : ''}> سحب
+            </label>
+          </div>
+        </div>
+        <div class="field" style="flex:1 1 220px">
+          <label class="f">التاريخ والوقت</label>
+          <input class="inp" id="emWhen" type="datetime-local" value="${esc(String(m.ts).slice(0, 16))}">
+        </div>
+      </div>
+      <div class="field">
+        <label class="f">الأكياس والكمية</label>
+        ${m.bagSource === 'old' ? '<div class="hint" style="margin:0 0 6px">الأكياس دي متسجلة في الملف القديم نفسه (عدد الأكياس × محتوى الكيس). عدّلها لو مش مظبوطة.</div>'
+          : m.bagSource === 'estimated' ? '<div class="hint" style="margin:0 0 6px">دي تسليمة، والملف مكانش مسجل فيها الأكياس، فالأكياس مقدّرة من سطر الطلب اللي اتسلّم بالكامل. راجعها لو مش مظبوطة.</div>'
+          : m.bagSource === 'unknown' ? '<div class="hint" style="margin:0 0 6px">عدد الأكياس مش مسجل في الملف القديم، فمحطوط 1 كيس × الإجمالي. لو عارف الأكياس الحقيقية اكتبها هنا.</div>' : ''}
+        <div id="mLines" class="lines" data-total="#mTotal">
+          ${(m.lines || []).map(l => lineRowHTML(l)).join('')}
+        </div>
+        <div class="row" style="margin-top:8px">
+          <button type="button" class="btn sec sm" id="mAddLine">+ سطر أكياس تاني</button>
+        </div>
+      </div>
+      <div class="total-line"><span>إجمالي الحركة</span><span id="mTotal" class="num">0</span></div>
+      <div class="field" style="margin-top:12px">
+        <label class="f">ملاحظة</label>
+        <input class="inp" id="emNote" value="${esc(m.note)}">
+      </div>`,
+    onSave(){
+      const lines = readLines($('#mLines'));
+      if(!lines.length) return 'اكتب عدد الأكياس وكمية الكيس';
+      updateMovement(id, {
+        clientId: $('#emClient').value,
+        itemId: $('#emItem').value,
+        kind: document.querySelector('input[name=emKind]:checked').value,
+        lines: lines,
+        ts: $('#emWhen').value,
+        note: $('#emNote').value
+      });
+      const targetClient = $('#emClient').value;
+      closeModal();
+      toast('تم تعديل الحركة، والرصيد اتصلح');
+      renderHome();
+      if(location.hash.indexOf('#/client/') === 0) renderClient(location.hash.split('/')[2]);
+      else if(location.hash.indexOf('#/clients') === 0) renderClients();
+      return true;
+    }
+  });
+  const box = $('#mLines');
+  bindLinesBox(box);
+  recalcBox(box);
+  $('#mAddLine').onclick = () => addLineTo(box, {bags: 1, perBag: ''});
+}
+</script>
+<script>/* ============================================================================
+   5) FORMS / EVENTS — الدخول، الحركة الجديدة، التعديل، الإعدادات، النسخ
+   ========================================================================== */
+
+let lastActivity = Date.now();
+let startingApp = false;
+
+/* ---------- الشاشات ---------- */
+function showScreen(which){
+  const app = which === 'app';
+  $('#lockScreen').hidden = app;
+  $('#appRoot').hidden = !app;
+  $('#cfgPanel').hidden = which !== 'cfg';
+  $('#authPanel').hidden = which !== 'auth';
+  $('#busyPanel').hidden = which !== 'busy';
+  if(which === 'cfg') setTimeout(() => { const el = $('#cfgUrl'); if(el && !el.value) el.focus(); }, 60);
+}
+function setAuthMode(mode){
+  $('#signInBox').hidden = mode !== 'in';
+  $('#signUpBox').hidden = mode !== 'up';
+  if($('#authErr')) $('#authErr').textContent = '';
+  if($('#authErr2')) $('#authErr2').textContent = '';
+  setTimeout(() => {
+    const el = mode === 'up' ? $('#suEmail') : $('#authEmail');
+    if(el && !el.value) el.focus();
+  }, 60);
+}
+function authErrBox(mode){ return mode === 'up' ? $('#authErr2') : $('#authErr'); }
+
+// نوع المفتاح: publishable (sb_publishable_...) أو anon (JWT قديم) أو سري
+function keyKind(key){
+  const k = String(key || '').trim();
+  if(/^sb_publishable_/i.test(k)) return 'publishable';
+  if(/^sb_secret_/i.test(k)) return 'secret';
+  const role = jwtRole(k);
+  if(role === 'service_role') return 'service';
+  if(role === 'anon') return 'anon';
+  return 'unknown';
+}
+
+function readCfgForm(){
+  const url = $('#cfgUrl').value.trim().replace(/\/+$/, '');
+  const key = $('#cfgKey').value.trim();
+  if(!/^https:\/\/[^\s]+$/i.test(url))
+    throw new Error('العنوان لازم يبدأ بـ https:// ويكون زي https://xxxxxxxx.supabase.co');
+  const kind = keyKind(key);
+  if(kind === 'secret')
+    throw new Error('ده المفتاح السري (Secret key) وبيدّي صلاحية كاملة، مينفعش يتحط في صفحة على النت. انسخ المفتاح العام: Publishable key اللي بيبدأ بـ sb_publishable_.');
+  if(kind === 'service')
+    throw new Error('ده مفتاح service_role (سري) وبيدّي صلاحية كاملة، مينفعش يتحط في صفحة على النت. انسخ المفتاح العام: anon public اللي بيبدأ بـ eyJ، أو Publishable key.');
+  if(!key || key.length < 20)
+    throw new Error('المفتاح شكله ناقص. انسخه كامل من Project Settings ← API Keys.');
+  return {url: url, key: key};
+}
+
+/* ---------- التشغيل ---------- */
+async function boot(){
+  showScreen('busy');
+  if(!window.supabase || !window.supabase.createClient){
+    showScreen('cfg');
+    $('#cfgErr').textContent = 'مكتبة Supabase مش اتحمّلت. محتاج نت أول مرة، وبعد كده اعمل تحديث للصفحة.';
+    return;
+  }
+  try {
+    SB = window.supabase.createClient(CFG.url, CFG.key, {
+      auth: {persistSession: true, autoRefreshToken: true, detectSessionInUrl: false}
+    });
+  } catch(e){
+    showScreen('cfg');
+    $('#cfgErr').textContent = 'العنوان أو المفتاح مش مقبول: ' + (e.message || e);
+    return;
+  }
+  let session = null;
+  try {
+    const res = await SB.auth.getSession();
+    if(res && res.error) throw res.error;
+    session = res && res.data ? res.data.session : null;
+  } catch(e){
+    showScreen('cfg');
+    $('#cfgErr').textContent = friendlyError(e);
+    return;
+  }
+  if(!session){ showScreen('auth'); setAuthMode('in'); return; }
+  USER = session.user;
+  await startApp();
+}
+
+async function startApp(){
+  if(startingApp) return;
+  startingApp = true;
+  try {
+    showScreen('busy');
+    await loadAll();
+    showScreen('app');
+    lastActivity = Date.now();
+    route();
+    paintAccount();
+  } catch(e){
+    showScreen('auth');
+    setAuthMode('in');
+    $('#authErr').textContent = friendlyError(e);
+  } finally {
+    startingApp = false;
+  }
+}
+
+function paintAccount(){
+  const e1 = $('#acctEmail'); if(e1) e1.textContent = USER ? USER.email : '';
+  const e2 = $('#acctEmail2'); if(e2) e2.textContent = USER ? USER.email : '—';
+  const p1 = $('#acctProject'); if(p1) p1.textContent = CFG ? CFG.url.replace(/^https:\/\//, '') : '—';
+}
+
+async function doSignIn(){
+  const box = authErrBox('in');
+  box.textContent = '';
+  const email = $('#authEmail').value.trim();
+  const pw = $('#authPass').value;
+  if(!email || !pw){ box.textContent = 'اكتب الإيميل وكلمة السر.'; return; }
+  showScreen('busy');
+  try {
+    const res = await SB.auth.signInWithPassword({email: email, password: pw});
+    if(res.error) throw res.error;
+    USER = res.data.user || (res.data.session && res.data.session.user);
+    $('#authPass').value = '';
+    await startApp();
+  } catch(e){
+    showScreen('auth');
+    setAuthMode('in');
+    $('#authErr').textContent = authError(e);
+  }
+}
+
+async function doSignUp(){
+  const box = authErrBox('up');
+  box.textContent = '';
+  const email = $('#suEmail').value.trim();
+  const pw = $('#suPass').value, pw2 = $('#suPass2').value;
+  if(!email){ box.textContent = 'اكتب الإيميل.'; return; }
+  if(pw.length < 6){ box.textContent = 'كلمة السر 6 حروف على الأقل.'; return; }
+  if(pw !== pw2){ box.textContent = 'التأكيد مش مطابق لكلمة السر.'; return; }
+  showScreen('busy');
+  try {
+    const res = await SB.auth.signUp({email: email, password: pw});
+    if(res.error) throw res.error;
+    if(res.data && res.data.session){
+      USER = res.data.user;
+      $('#suPass').value = ''; $('#suPass2').value = '';
+      await startApp();
+      toast('تم إنشاء الحساب. ابدأ ضيف عملاءك، أو استورد نسختك الاحتياطية من تبويب «النسخ الاحتياطي».');
+    } else {
+      showScreen('auth');
+      setAuthMode('in');
+      $('#authEmail').value = email;
+      $('#authErr').textContent = 'تم إنشاء الحساب. بعتنالك رسالة على الإيميل لتأكيده، افتحها وبعدين سجّل دخول من هنا.';
+    }
+  } catch(e){
+    showScreen('auth');
+    setAuthMode('up');
+    $('#authErr2').textContent = authError(e);
+  }
+}
+
+async function doSignOut(showMsg){
+  try { await flushWrites(); } catch(e){}
+  try { if(SB) await SB.auth.signOut(); } catch(e){}
+  USER = null;
+  DB = null;
+  $('#appRoot').hidden = true;
+  showScreen('auth');
+  setAuthMode('in');
+  if(showMsg) $('#authErr').textContent = 'تم تسجيل الخروج بعد فترة من غير استخدام.';
+}
+
+async function changePassword(){
+  const a = $('#pwNew').value, b = $('#pwNew2').value;
+  if(a.length < 6) return toast('كلمة السر الجديدة 6 حروف على الأقل', true);
+  if(a !== b) return toast('التأكيد مش مطابق', true);
+  try {
+    const res = await SB.auth.updateUser({password: a});
+    if(res.error) throw res.error;
+    $('#pwNew').value = ''; $('#pwNew2').value = '';
+    $('#pwMsg').textContent = 'تم تغيير كلمة السر.';
+    toast('تم تغيير كلمة السر');
+  } catch(e){ toast(authError(e), true); }
+}
+
+function checkIdle(){
+  if(!USER || !DB) return;
+  const minutes = Number(DB.settings.idleMinutes);
+  if(!minutes) return;
+  if((Date.now() - lastActivity) / 60000 >= minutes) doSignOut(true);
+}
+
+/* ---------- شاشة الحركة الجديدة ---------- */
+function fillDatalists(){
+  if(!DB) return;
+  $('#clientsList').innerHTML = DB.clients.map(c => `<option value="${esc(c.code)} — ${esc(c.name)}"></option>`).join('');
+  $('#itemsList').innerHTML = DB.items.map(i =>
+    `<option value="${esc(i.code)} — ${esc(i.name)}${i.paper ? ' (' + esc(i.paper) + ')' : ''}"></option>`).join('');
+}
+
+function renderNewForm(){
+  fillDatalists();
+  if(!$('#mvWhen').value) $('#mvWhen').value = nowLocalInput();
+  const box = $('#linesBox');
+  if(!box.querySelector('[data-line]')) addLineTo(box, {bags: 1, perBag: ''});
+  const m = location.hash.match(/[?&]client=([^&]+)/);
+  if(m){
+    const c = clientById(decodeURIComponent(m[1]));
+    if(c) $('#mvClient').value = c.code + ' — ' + c.name;
+  }
+  updateMoveHints();
+}
+
+function currentItem(){
+  const list = itemsByText($('#mvItem').value);
+  return list.length === 1 ? list[0] : null;
+}
+function updateMoveHints(){
+  if(!DB) return;
+  const cText = $('#mvClient').value.trim();
+  const iText = $('#mvItem').value.trim();
+  const cList = clientsByText(cText);
+  const iList = itemsByText(iText);
+  const client = cList.length === 1 ? cList[0] : null;
+  const item = iList.length === 1 ? iList[0] : null;
+
+  $('#mvClientHint').innerHTML = !cText ? 'لو الاسم جديد، هيتضاف عميل جديد بكود لوحده أول ما تحفظ.'
+    : client ? `<span class="pill brand">عميل موجود</span> ${esc(client.code)} — ${esc(client.name)}`
+             : `<span class="pill warn">عميل جديد</span> هيتضاف بكود جديد أول ما تحفظ`;
+
+  $('#mvItemHint').innerHTML = !iText ? 'نفس الاسم بنوع ورق مختلف = صنف تاني بكود تاني.'
+    : item ? `<span class="pill brand">صنف موجود</span> ${esc(item.code)} — ${esc(item.name)}${item.paper ? ' (' + esc(item.paper) + ')' : ''}`
+    : iList.length > 1 ? `<span class="pill warn">الاسم متكرر</span> اختار من القائمة بالكود عشان نعرف تقصد أنهي صنف`
+    : `<span class="pill warn">صنف جديد</span> هيتضاف بكود جديد أول ما تحفظ`;
+
+  $('#newItemBox').style.display = (iText && !item && iList.length === 0) ? 'block' : 'none';
+  $('#linesBox').dataset.unit = item ? (item.unit || 'قطعة') : 'قطعة';
+
+  if(item && $('#newItemBag').value === '' && item.bagQty) $('#newItemBag').value = item.bagQty;
+
+  if(client && item){
+    const bal = balanceOf(client.id, item.id);
+    const total = recalcBox($('#linesBox'));
+    const kind = document.querySelector('input[name=mvKind]:checked').value;
+    const after = r2(bal + (kind === 'add' ? total : -total));
+    $('#mvPreview').innerHTML = `رصيد ${esc(client.name)} من ${esc(item.name)}: <strong>${fmt(bal)}</strong>` +
+      (total ? ` ← بعد الحركة: <strong>${fmt(after)}</strong>` : '');
+  } else {
+    $('#mvPreview').textContent = '';
+  }
+  recalcBox($('#linesBox'));
+}
+
+function submitMovement(ev){
+  if(ev) ev.preventDefault();
+  if(!DB) return;
+  const cText = $('#mvClient').value.trim();
+  const iText = $('#mvItem').value.trim();
+  const kind = document.querySelector('input[name=mvKind]:checked').value;
+  const ts = $('#mvWhen').value || nowLocalInput();
+  const note = $('#mvNote').value.trim();
+
+  if(!cText || !iText){ toast('اكتب العميل والصنف الأول', true); return; }
+  const lines = readLines($('#linesBox'));
+  if(!lines.length){ toast('اكتب عدد الأكياس وكمية الكيس (الاتنين أكبر من صفر)', true); return; }
+
+  const iList = itemsByText(iText);
+  if(iList.length > 1){ toast('فيه أكتر من صنف بالاسم ده. اختار الصنف بالكود من القائمة', true); return; }
+
+  const client = clientsByText(cText)[0] || addClient(cText, '', '');
+  const item = iList[0] || addItem({
+    name: iText, type: $('#mvItemType').value.trim(), size: $('#mvItemSize').value.trim(),
+    paper: $('#mvItemPaper').value.trim(), unit: $('#mvItemUnit').value.trim() || 'قطعة',
+    bagQty: $('#mvItemBag').value
+  });
+
+  addMovement({clientId: client.id, itemId: item.id, kind: kind, lines: lines, ts: ts, timeKnown: true, note: note});
+  fillDatalists();
+
+  const bal = balanceOf(client.id, item.id);
+  const txt = `${client.name} — ${item.name}: ${lines.map(l => fmt(l.bags) + ' كيس × ' + fmt(l.perBag)).join(' + ')} = ${qtyText(r2(lines.reduce((a, l) => a + l.bags * l.perBag, 0)), item.unit)}`;
+  if(bal < 0) toast(`تم الحفظ، بس رصيد ${client.name} من ${item.name} بقى سالب (${fmt(bal)}). راجع الحركة.`, true);
+  else toast('تم الحفظ: ' + txt);
+
+  const box = $('#linesBox');
+  box.innerHTML = '';
+  addLineTo(box, {bags: 1, perBag: item.bagQty || ''});
+  $('#mvNote').value = '';
+  $('#mvWhen').value = nowLocalInput();
+  $('#mvItemType').value = '';
+  $('#mvItemSize').value = '';
+  $('#mvItemPaper').value = '';
+  updateMoveHints();
+  box.querySelector('[data-bags]').focus();
+}
+
+/* ---------- الإعدادات والنسخ الاحتياطي ---------- */
+function renderBackup(){
+  if(!DB) return;
+  $('#staleDays').value = DB.settings.staleDays || 30;
+  $('#idleMinutes').value = String(DB.settings.idleMinutes === 0 ? 0 : (DB.settings.idleMinutes || 10));
+  const lb = DB.settings.lastBackup;
+  $('#lastBackupLine').textContent = lb ? ('آخر نسخة: ' + showDateTime(lb.slice(0, 16))) : 'لسه ماخدتش نسخة احتياطية. خد واحدة دلوقتي.';
+  $('#dataStats').textContent = `${fmt(DB.clients.length)} عميل، ${fmt(DB.items.length)} صنف، ${fmt(DB.movements.length)} حركة`;
+  paintAccount();
+  const empty = !DB.clients.length && !DB.items.length && !DB.movements.length;
+  const w = $('#impWarn');
+  if(w){
+    w.hidden = empty;
+    if(!empty) w.innerHTML = `<strong>خد بالك:</strong> على السيرفر دلوقتي ${fmt(DB.clients.length)} عميل و${fmt(DB.items.length)} صنف و${fmt(DB.movements.length)} حركة.
+      لو اخترت «استبدال» هيتشالوا ويتحط مكانهم اللي في الملف. الأفضل تنزّل نسخة احتياطية الأول من الفوق.`;
+  }
+}
+
+/* ---------- الأحداث ---------- */
+function bindEvents(){
+  $('#homeSearch').addEventListener('input', e => { homeQuery = e.target.value; renderHome(); });
+  $('#clientsSearch').addEventListener('input', e => { clientsQuery = e.target.value; renderClients(); });
+  $('#itemsSearch').addEventListener('input', e => { itemsQuery = e.target.value; renderItems(); });
+
+  $('#clientForm').addEventListener('submit', e => {
+    e.preventDefault();
+    const name = $('#newClientName').value.trim();
+    if(!name) return toast('اكتب اسم العميل', true);
+    if(findClient(name)) return toast('العميل موجود بالفعل: ' + findClient(name).code, true);
+    const c = addClient(name, $('#newClientPhone').value.trim(), $('#newClientNote').value.trim());
+    $('#newClientName').value = ''; $('#newClientPhone').value = ''; $('#newClientNote').value = '';
+    clientsQuery = ''; $('#clientsSearch').value = '';
+    renderClients();
+    toast('تمت إضافة العميل: ' + c.code + ' — ' + c.name);
+  });
+
+  $('#itemForm').addEventListener('submit', e => {
+    e.preventDefault();
+    const name = $('#newItemName').value.trim();
+    if(!name) return toast('اكتب اسم الصنف', true);
+    const shape = {name: name, paper: $('#newItemPaper').value.trim(), type: $('#newItemType').value.trim(), size: $('#newItemSize').value.trim()};
+    const dup = findItemShape(shape);
+    if(dup) return toast('الصنف موجود بالفعل: ' + dup.code + ' — ' + dup.name, true);
+    const it = addItem(Object.assign({}, shape, {unit: $('#newItemUnit').value.trim() || 'قطعة', bagQty: $('#newItemBag').value}));
+    ['newItemName', 'newItemPaper', 'newItemType', 'newItemSize', 'newItemBag'].forEach(id => $('#' + id).value = '');
+    itemsQuery = ''; $('#itemsSearch').value = '';
+    renderItems();
+    toast('تمت إضافة الصنف: ' + it.code + ' — ' + it.name);
+  });
+
+  $('#moveForm').addEventListener('submit', submitMovement);
+  ['mvClient', 'mvItem'].forEach(id => $('#' + id).addEventListener('input', updateMoveHints));
+  $$('input[name=mvKind]').forEach(r => r.addEventListener('change', updateMoveHints));
+  bindLinesBox($('#linesBox'));
+  $('#linesBox').addEventListener('input', () => updateMoveHints());
+  $('#btnAddLine').addEventListener('click', () => addLineTo($('#linesBox'), {bags: 1, perBag: ''}));
+  $('#mvReset').addEventListener('click', () => {
+    ['mvClient', 'mvItem', 'mvNote', 'mvItemType', 'mvItemSize', 'mvItemPaper', 'mvItemBag'].forEach(id => $('#' + id).value = '');
+    $('#mvWhen').value = nowLocalInput();
+    const box = $('#linesBox');
+    box.innerHTML = '';
+    addLineTo(box, {bags: 1, perBag: ''});
+    updateMoveHints();
+  });
+
+  // المودال
+  $('#modalX').addEventListener('click', closeModal);
+  $('#modalCancel').addEventListener('click', closeModal);
+  $('#modal').addEventListener('click', e => { if(e.target.id === 'modal') closeModal(); });
+  document.addEventListener('keydown', e => { if(e.key === 'Escape' && !$('#modal').hidden) closeModal(); });
+  $('#modalSave').addEventListener('click', () => {
+    if(!modalSave) return;
+    $('#modalErr').textContent = '';
+    try {
+      const res = modalSave();
+      if(typeof res === 'string' && res){ $('#modalErr').textContent = res; }
+    } catch(err){
+      $('#modalErr').textContent = err.message || String(err);
+    }
+  });
+
+  // الدخول والاتصال
+  $('#btnCfgSave').addEventListener('click', async () => {
+    $('#cfgErr').textContent = '';
+    let c;
+    try { c = readCfgForm(); } catch(e){ $('#cfgErr').textContent = e.message; return; }
+    saveCfg(c);
+    CFG = c;
+    await boot();
+  });
+  $('#cfgKey').addEventListener('keydown', e => { if(e.key === 'Enter') $('#btnCfgSave').click(); });
+  $('#btnCfgCancel').addEventListener('click', e => {
+    e.preventDefault();
+    if(USER && DB){ showScreen('app'); paintAccount(); } else { showScreen('auth'); setAuthMode('in'); }
+  });
+  $('#btnSignIn').addEventListener('click', doSignIn);
+  $('#authPass').addEventListener('keydown', e => { if(e.key === 'Enter') doSignIn(); });
+  $('#btnSignUp').addEventListener('click', doSignUp);
+  $('#suPass2').addEventListener('keydown', e => { if(e.key === 'Enter') doSignUp(); });
+  $('#linkToSignUp').addEventListener('click', e => { e.preventDefault(); setAuthMode('up'); });
+  $('#linkToSignIn').addEventListener('click', e => { e.preventDefault(); setAuthMode('in'); });
+  $('#linkToCfg').addEventListener('click', e => {
+    e.preventDefault();
+    if(CFG){ $('#cfgUrl').value = CFG.url; $('#cfgKey').value = CFG.key; }
+    $('#btnCfgCancel').hidden = !USER;
+    showScreen('cfg');
+  });
+  $('#btnSignOut').addEventListener('click', () => {
+    if(confirm('تخرج من الحساب؟')) doSignOut(false);
+  });
+  $('#btnSignOut2').addEventListener('click', () => {
+    if(confirm('تخرج من الحساب؟')) doSignOut(false);
+  });
+  $('#btnAcctSettings').addEventListener('click', () => { location.hash = '#/backup'; });
+  $('#btnChangeCfg').addEventListener('click', () => {
+    if(CFG){ $('#cfgUrl').value = CFG.url; $('#cfgKey').value = CFG.key; }
+    $('#btnCfgCancel').hidden = !USER;
+    $('#cfgErr').textContent = '';
+    showScreen('cfg');
+  });
+
+  // النسخ الاحتياطي
+  $('#btnExport').addEventListener('click', async () => {
+    try {
+      await exportBackup($('#bkPw').value);
+      renderBackup();
+      toast('تم تنزيل النسخة الاحتياطية (مشفرة بكلمة السر اللي كتبتها)');
+    } catch(e){ toast(e.message || String(e), true); }
+  });
+  $('#btnExportCsv').addEventListener('click', () => {
+    exportAllCsv();
+    toast('تم تنزيل ملف الحركات CSV (غير مشفر، خليه في مكان آمن)');
+  });
+  $('#importFile').addEventListener('change', async e => {
+    const f = e.target.files && e.target.files[0];
+    if(!f) return;
+    const pw = $('#importPw').value;
+    const modeEl = document.querySelector('input[name=impMode]:checked');
+    const mode = modeEl ? modeEl.value : 'replace';
+    let text = '';
+    try { text = await f.text(); } catch(err){ toast('مش عارف أقرا الملف', true); e.target.value = ''; return; }
+    let parsed = null;
+    try { parsed = JSON.parse(text); } catch(err){}
+    if(parsed && parsed.vault && !pw){
+      toast('النسخة دي متشفرة: اكتب كلمة سرها في الخانة الأول', true);
+      e.target.value = '';
+      return;
+    }
+    if(mode === 'replace'){
+      const n = DB.clients.length + DB.items.length + DB.movements.length;
+      if(n && !confirm('هيتشال اللي على السيرفر كله (' + n + ' سجل) ويتحط مكانه اللي في الملف. متأكد؟')){
+        e.target.value = '';
+        return;
+      }
+    }
+    showScreen('busy');
+    try {
+      const data = await readBackupFile(text, pw);
+      const counts = await importToCloud(data, mode);
+      showScreen('app');
+      route();
+      toast(`تم الاستيراد: ${counts.clients} عميل، ${counts.items} صنف، ${counts.movements} حركة`);
+      fillDatalists();
+    } catch(err){
+      showScreen('app');
+      toast('مش عارف أستورد الملف: ' + friendlyError(err), true);
+    }
+    e.target.value = '';
+    $('#importPw').value = '';
+  });
+  $('#btnReset').addEventListener('click', async () => {
+    if(!confirm('هيتم مسح كل بياناتك من السيرفر (عملاء وأصناف وحركات). متأكد؟')) return;
+    if(!confirm('آخر تأكيد: مسح كل حاجة من Supabase؟ لو مش متأكد، نزّل نسخة احتياطية الأول.')) return;
+    showScreen('busy');
+    try {
+      await wipeCloud();
+      showScreen('app');
+      route();
+      toast('تم مسح البيانات من السيرفر');
+    } catch(e){ showScreen('app'); toast(friendlyError(e), true); }
+  });
+  $('#btnSaveSettings').addEventListener('click', () => {
+    const v = Number($('#staleDays').value);
+    DB.settings.staleDays = (v > 0 ? v : 30);
+    DB.settings.idleMinutes = Number($('#idleMinutes').value);
+    saveSettings();
+    toast('تم الحفظ');
+    renderHome();
+  });
+  $('#btnChangePw').addEventListener('click', changePassword);
+
+  ['pointerdown', 'keydown', 'wheel', 'touchstart', 'mousemove'].forEach(ev =>
+    document.addEventListener(ev, () => { lastActivity = Date.now(); }, {passive: true}));
+
+  window.addEventListener('hashchange', () => { if(USER && DB) route(); });
+}
+
+/* ---------- التشغيل ---------- */
+function init(){
+  bindEvents();
+  setInterval(checkIdle, 15000);
+  try { localStorage.setItem('__jard_test__', '1'); localStorage.removeItem('__jard_test__'); }
+  catch(e){ storageOK = false; }
+
+  if(!window.crypto || !window.crypto.subtle){
+    showScreen('cfg');
+    $('#cfgPanel').innerHTML = '<h2>المتصفح مش بيدعم التشفير</h2><p>البرنامج محتاج تشفير المتصفح (WebCrypto) عشان النسخ الاحتياطية. افتحه في Chrome أو Edge حديث، ولو من لينك على النت لازم يكون https.</p>';
+    return;
+  }
+  CFG = loadCfg();
+  if(!CFG){
+    $('#btnCfgCancel').hidden = true;
+    showScreen('cfg');
+    if(!storageOK) $('#cfgErr').textContent = 'المتصفح رافض يخزّن (تصفح خاص؟). افتح البرنامج في نافذة عادية.';
+    return;
+  }
+  $('#btnCfgCancel').hidden = true;
+  boot();
+}
+
+document.addEventListener('DOMContentLoaded', init);
+</script>
+</body>
+</html>
